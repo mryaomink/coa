@@ -1,0 +1,46 @@
+{
+  "manifestVersion": "1.0.0",
+  "project": "City of Advertising (COA)",
+  "districtId": "district_barabai_central",
+  "districtName": "Barabai Central Commercial District",
+  "geographicFidelity": "STYLIZED_CONCEPT_NON_GIS",
+  "geographyDisclaimer": "Layout and block expansion are stylized commercial streetscapes inspired by Barabai, Hulu Sungai Tengah, South Kalimantan. No verified GIS, cadastral, or photogrammetric survey alignment is claimed.",
+  "streamingPolicy": {
+    "hysteresisMeters": 6,
+    "sampleIntervalMs": 250,
+    "sharedAssetPoolBytes": 475456,
+    "compressionNote": "All 3 blocks reuse the 13 validated modular GLBs (464.3 KB total) via GPU InstancedMesh and per-instance tinting; Draco/KTX2 remains optional and will be profiled in Phase 10."
+  },
+  "blocks": [
+    {
+      "blockId": "block_barabai_01",
+      "name": "Simpang Barabai Core (Block 01)",
+      "center": [0, 0, 0],
+      "footprintMeters": { "width": 56, "depth": 48 },
+      "alwaysLoaded": true,
+      "lodHighMaxMeters": 64,
+      "lodProxyMaxMeters": 130,
+      "adSlotCount": 13
+    },
+    {
+      "blockId": "block_barabai_02_east",
+      "name": "Koridor Niaga Timur (Block 02)",
+      "center": [46, 0, 0],
+      "footprintMeters": { "width": 44, "depth": 44 },
+      "alwaysLoaded": false,
+      "lodHighMaxMeters": 56,
+      "lodProxyMaxMeters": 115,
+      "adSlotCount": 3
+    },
+    {
+      "blockId": "block_barabai_03_south",
+      "name": "Koridor Pasar Selatan (Block 03)",
+      "center": [0, 0, 44],
+      "footprintMeters": { "width": 44, "depth": 44 },
+      "alwaysLoaded": false,
+      "lodHighMaxMeters": 56,
+      "lodProxyMaxMeters": 115,
+      "adSlotCount": 3
+    }
+  ]
+}

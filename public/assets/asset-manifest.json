@@ -1,0 +1,888 @@
+{
+  "manifestVersion": "1.3.0",
+  "project": "City of Advertising (COA)",
+  "phase": "10-pass3-hero-props-vehicles",
+  "generatedAt": "2026-12-23T01:20:00+08:00",
+  "conventions": {
+    "units": "1.0 unit = 1.0 meter",
+    "upAxis": "+Y (glTF 2.0 standard)",
+    "forwardAxis": "+Z",
+    "pivot": "bottom-center (0, 0, 0) at mounting datum",
+    "compressionPolicy": "Uncompressed GLB across 21 shared assets (~904 KB total); Draco/KTX2 deferred until total district payload exceeds 2.5 MB."
+  },
+  "runtimeBoundary": {
+    "requiresScultaAtRuntime": false,
+    "requiresBlenderAtRuntime": false,
+    "requiresGeoMeshyAtRuntime": false
+  },
+  "licenseNotes": {
+    "scultaMcp": "Identified as GPL-3.0 in project research. Used strictly as a production-time procedural geometry authoring tool; never imported, linked, or bundled in the web runtime. Review legal obligations before redistributing Sculta tooling commercially.",
+    "blender": "Blender 5.3.1 (GPL-3.0 authoring tool); authored .blend and exported .glb geometry remain COA project assets.",
+    "referenceImages": "User-supplied concept/style sheets in referensi/ used as visual inspiration only (not photogrammetric scans or GIS survey data)."
+  },
+  "assets": [
+    {
+      "id": "ad_kiosk_vertical_01",
+      "name": "Vertical Sidewalk LED Kiosk (Hero Refined)",
+      "file": "/assets/models/ad_kiosk_vertical_01.glb",
+      "category": "advertising",
+      "district": "barabai_central_01",
+      "pipelineStage": "sculta_base_to_blender_refined",
+      "dimensionsMeters": {
+        "width": 1.52,
+        "depth": 0.68,
+        "height": 3.39
+      },
+      "pivot": "bottom-center (0, 0, 0)",
+      "forwardAxis": "+Z",
+      "materialSlots": [
+        "mat_kiosk_steel",
+        "mat_kiosk_frame_dark",
+        "mat_kiosk_base_accent",
+        "mat_kiosk_solar_panel",
+        "mat_kiosk_screen_front",
+        "mat_kiosk_screen_back"
+      ],
+      "dynamicSurfaceMeshes": [
+        "screen_front",
+        "screen_back"
+      ],
+      "lodPolicy": "LOD0 (<35m) hero refined; LOD1 (35-90m) planned in Phase 08",
+      "textureReferences": [
+        "runtime procedural CanvasTexture bound to screen_front & screen_back"
+      ],
+      "sourceProject": {
+        "scultaScript": "production/sculta/ad_kiosk_vertical_01.sculta",
+        "scultaBaseGlb": "production/sculta/ad_kiosk_vertical_01.base.glb",
+        "blenderFile": "production/blender/ad_kiosk_vertical_01.blend",
+        "blenderScript": "production/blender/refine_kiosk_mcp.py"
+      },
+      "license": "COA Original Authored Asset (Sculta MCP + Blender 5.3.1 MCP)",
+      "provenance": "Inspired by Asset 15 in referensi/foto ref untuk props landmark 3d web iklan kota barabai.jpeg (style reference only)",
+      "triangleCount": 1604,
+      "fileSizeBytes": 102984,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "ad_billboard_rooftop_01",
+      "name": "Rooftop Steel-Frame Billboard (10.0x5.2m)",
+      "file": "/assets/models/ad_billboard_rooftop_01.glb",
+      "category": "advertising",
+      "district": "barabai_central_01",
+      "pipelineStage": "sculta_procedural_blender_validated",
+      "dimensionsMeters": {
+        "width": 10.4,
+        "depth": 2.34,
+        "height": 7.3
+      },
+      "pivot": "bottom-center (0, 0, 0)",
+      "forwardAxis": "+Z",
+      "materialSlots": [
+        "mat_billboard_steel",
+        "mat_billboard_frame",
+        "mat_billboard_screen"
+      ],
+      "dynamicSurfaceMeshes": [
+        "billboard_screen"
+      ],
+      "lodPolicy": "LOD0 (<70m) full truss & catwalk; LOD1 (>70m) planned in Phase 08",
+      "textureReferences": [
+        "runtime procedural CanvasTexture bound to billboard_screen"
+      ],
+      "sourceProject": {
+        "scultaScript": "production/sculta/ad_billboard_rooftop_01.sculta",
+        "scultaBaseGlb": "production/sculta/ad_billboard_rooftop_01.base.glb"
+      },
+      "license": "COA Original Authored Asset (Sculta MCP + Blender 5.3.1 MCP)",
+      "provenance": "Inspired by Asset 16 in referensi/foto ref untuk props landmark 3d web iklan kota barabai.jpeg (style reference only)",
+      "triangleCount": 260,
+      "fileSizeBytes": 23656,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "ad_billboard_roadside_01",
+      "name": "Roadside LED Billboard on Twin Steel Pipe Frame (6.4x3.4m)",
+      "file": "/assets/models/ad_billboard_roadside_01.glb",
+      "category": "advertising",
+      "district": "barabai_central_01",
+      "pipelineStage": "sculta_base_to_blender_refined",
+      "dimensionsMeters": {
+        "width": 6.7,
+        "depth": 1.44,
+        "height": 7
+      },
+      "pivot": "bottom-center (0, 0, 0)",
+      "forwardAxis": "+Z",
+      "materialSlots": [
+        "mat_roadside_concrete",
+        "mat_roadside_steel",
+        "mat_roadside_frame",
+        "mat_roadside_screen"
+      ],
+      "dynamicSurfaceMeshes": [
+        "roadside_screen"
+      ],
+      "lodPolicy": "LOD0 (<60m) full pipe frame & catwalk; LOD1 (>60m) planned in Phase 08",
+      "textureReferences": [
+        "runtime dynamic CanvasTexture bound to roadside_screen"
+      ],
+      "sourceProject": {
+        "scultaScript": "production/sculta/ad_billboard_roadside_01.sculta",
+        "scultaBaseGlb": "production/sculta/ad_billboard_roadside_01.base.glb",
+        "blenderFile": "production/blender/ad_billboard_roadside_01.blend"
+      },
+      "license": "COA Original Authored Asset (Sculta MCP + Blender 5.3.1 MCP)",
+      "provenance": "Inspired by Asset 16 in referensi/foto ref untuk props landmark 3d web iklan kota barabai.jpeg (style reference only)",
+      "triangleCount": 484,
+      "fileSizeBytes": 34460,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "street_lamp_tropical_01",
+      "name": "Tropical Streetlamp Pole with Utility Box",
+      "file": "/assets/models/street_lamp_tropical_01.glb",
+      "category": "street_furniture",
+      "district": "barabai_central_01",
+      "pipelineStage": "sculta_procedural_blender_validated",
+      "dimensionsMeters": {
+        "width": 2.3,
+        "depth": 0.44,
+        "height": 5.68
+      },
+      "pivot": "bottom-center (0, 0, 0)",
+      "forwardAxis": "+X luminaire arm",
+      "materialSlots": [
+        "mat_pole_concrete",
+        "mat_pole_steel",
+        "mat_pole_housing",
+        "mat_lamp_emitter",
+        "mat_utility_box"
+      ],
+      "dynamicSurfaceMeshes": [
+        "lamp_lens"
+      ],
+      "lodPolicy": "Instancing candidate in Phase 07/08; distance cull >90m",
+      "textureReferences": [],
+      "sourceProject": {
+        "scultaScript": "production/sculta/street_lamp_tropical_01.sculta",
+        "scultaBaseGlb": "production/sculta/street_lamp_tropical_01.base.glb"
+      },
+      "license": "COA Original Authored Asset (Sculta MCP + Blender 5.3.1 MCP)",
+      "provenance": "Inspired by Assets 08 & 13 in referensi/ breakdown sheets (style reference only)",
+      "triangleCount": 236,
+      "fileSizeBytes": 18856,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "building_shoplot_shell_01",
+      "name": "Articulated 3-Sided 2-Storey Barabai Shophouse (Hero Refined)",
+      "file": "/assets/models/building_shoplot_shell_01.glb",
+      "category": "building",
+      "district": "barabai_central_01",
+      "pipelineStage": "sculta_base_to_blender_refined",
+      "dimensionsMeters": {
+        "width": 13.19,
+        "depth": 12.1,
+        "height": 11
+      },
+      "pivot": "bottom-center (0, 0, 0)",
+      "forwardAxis": "+Z",
+      "materialSlots": [
+        "mat_ruko_plaster",
+        "mat_ruko_trim",
+        "mat_ruko_roof",
+        "mat_ruko_awning",
+        "mat_ruko_glass",
+        "mat_ruko_shopfront",
+        "mat_ruko_steel",
+        "mat_ruko_solar"
+      ],
+      "dynamicSurfaceMeshes": [
+        "shopfront_glazing"
+      ],
+      "lodPolicy": "Full 3-sided articulated ruko (front + left + right facades, wrap-around awnings, pilasters, AC units & rooftop penthouse)",
+      "textureReferences": [],
+      "sourceProject": {
+        "scultaScript": "production/sculta/building_shoplot_shell_01.sculta",
+        "scultaBaseGlb": "production/sculta/building_shoplot_shell_01.base.glb",
+        "blenderFile": "production/blender/building_shoplot_shell_01.blend"
+      },
+      "license": "COA Original Authored Asset (Sculta MCP + Blender 5.3.1 MCP)",
+      "provenance": "Inspired by Assets 02 & 03 in referensi/foto ref untuk props 3d web iklan kota barabai.jpeg (style reference only)",
+      "triangleCount": 3188,
+      "fileSizeBytes": 246812,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "building_corner_central_01",
+      "name": "Central 3-Storey Chamfered Corner Ruko (Hero Refined)",
+      "file": "/assets/models/building_corner_central_01.glb",
+      "category": "building",
+      "district": "barabai_central_01",
+      "pipelineStage": "sculta_base_to_blender_refined",
+      "dimensionsMeters": {
+        "width": 16.08,
+        "depth": 19.16,
+        "height": 15.5
+      },
+      "pivot": "bottom-center (0, 0, 0)",
+      "forwardAxis": "+X/+Z chamfered corner",
+      "materialSlots": [
+        "mat_corner_plaster",
+        "mat_corner_trim",
+        "mat_corner_roof",
+        "mat_corner_awning",
+        "mat_corner_glass",
+        "mat_corner_shopfront",
+        "mat_corner_steel",
+        "mat_corner_solar"
+      ],
+      "dynamicSurfaceMeshes": [
+        "shopfront_south",
+        "shopfront_east"
+      ],
+      "lodPolicy": "Hero articulated 3F corner anchor for Block 01",
+      "textureReferences": [],
+      "sourceProject": {
+        "scultaScript": "production/sculta/building_corner_central_01.sculta",
+        "scultaBaseGlb": "production/sculta/building_corner_central_01.base.glb",
+        "blenderFile": "production/blender/building_corner_central_01.blend"
+      },
+      "license": "COA Original Authored Asset (Sculta MCP + Blender 5.3.1 MCP)",
+      "provenance": "Inspired by Asset 01 in referensi/foto ref untuk props 3d web iklan kota barabai.jpeg (style reference only)",
+      "triangleCount": 5076,
+      "fileSizeBytes": 366788,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "building_traditional_banjar_01",
+      "name": "Traditional Banjar Multi-Tier Roof Complex",
+      "file": "/assets/models/building_traditional_banjar_01.glb",
+      "category": "building",
+      "district": "barabai_central_01",
+      "pipelineStage": "sculta_procedural_blender_validated",
+      "dimensionsMeters": {
+        "width": 9.53,
+        "depth": 9.53,
+        "height": 14.22
+      },
+      "pivot": "bottom-center (0, 0, 0)",
+      "forwardAxis": "+Z",
+      "materialSlots": [
+        "mat_banjar_plaster",
+        "mat_banjar_timber",
+        "mat_banjar_shopfront",
+        "mat_banjar_roof",
+        "mat_banjar_accent"
+      ],
+      "dynamicSurfaceMeshes": [
+        "eave_trim_1",
+        "eave_trim_2"
+      ],
+      "lodPolicy": "Landmark architectural anchor behind central corner",
+      "textureReferences": [],
+      "sourceProject": {
+        "scultaScript": "production/sculta/building_traditional_banjar_01.sculta",
+        "scultaBaseGlb": "production/sculta/building_traditional_banjar_01.base.glb"
+      },
+      "license": "COA Original Authored Asset (Sculta MCP + Blender 5.3.1 MCP)",
+      "provenance": "Inspired by Asset 04 in referensi/foto ref untuk props 3d web iklan kota barabai.jpeg (style reference only)",
+      "triangleCount": 1648,
+      "fileSizeBytes": 122600,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "building_warung_apam_01",
+      "name": "Warung & Gerobak Apam Barabai",
+      "file": "/assets/models/building_warung_apam_01.glb",
+      "category": "building",
+      "district": "barabai_central_01",
+      "pipelineStage": "sculta_procedural_blender_validated",
+      "dimensionsMeters": {
+        "width": 4.5,
+        "depth": 4.16,
+        "height": 3.55
+      },
+      "pivot": "bottom-center (0, 0, 0)",
+      "forwardAxis": "+Z",
+      "materialSlots": [
+        "mat_warung_timber",
+        "mat_warung_plaster",
+        "mat_warung_wood_light",
+        "mat_warung_steel",
+        "mat_warung_roof",
+        "mat_warung_solar",
+        "mat_warung_lantern"
+      ],
+      "dynamicSurfaceMeshes": [
+        "warm_lanterns"
+      ],
+      "lodPolicy": "Street-level local commerce anchor (SE corner)",
+      "textureReferences": [],
+      "sourceProject": {
+        "scultaScript": "production/sculta/building_warung_apam_01.sculta",
+        "scultaBaseGlb": "production/sculta/building_warung_apam_01.base.glb"
+      },
+      "license": "COA Original Authored Asset (Sculta MCP + Blender 5.3.1 MCP)",
+      "provenance": "Inspired by Asset 12 in referensi/foto ref untuk props landmark 3d web iklan kota barabai.jpeg (style reference only)",
+      "triangleCount": 1124,
+      "fileSizeBytes": 52724,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "bridge_river_truss_01",
+      "name": "Illuminated Tropical River Truss Bridge",
+      "file": "/assets/models/bridge_river_truss_01.glb",
+      "category": "infrastructure",
+      "district": "barabai_central_01",
+      "pipelineStage": "sculta_procedural_blender_validated",
+      "dimensionsMeters": {
+        "width": 12.8,
+        "depth": 10.5,
+        "height": 3.15
+      },
+      "pivot": "deck-center (0, 0, 0) at road datum",
+      "forwardAxis": "+X span",
+      "materialSlots": [
+        "mat_bridge_concrete",
+        "mat_bridge_steel",
+        "mat_bridge_accent"
+      ],
+      "dynamicSurfaceMeshes": [
+        "bridge_accent"
+      ],
+      "lodPolicy": "West river crossing landmark",
+      "textureReferences": [],
+      "sourceProject": {
+        "scultaScript": "production/sculta/bridge_river_truss_01.sculta",
+        "scultaBaseGlb": "production/sculta/bridge_river_truss_01.base.glb"
+      },
+      "license": "COA Original Authored Asset (Sculta MCP + Blender 5.3.1 MCP)",
+      "provenance": "Inspired by Asset 05 in referensi/foto ref untuk props 3d web iklan kota barabai.jpeg (style reference only)",
+      "triangleCount": 300,
+      "fileSizeBytes": 26672,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "prop_traffic_signal_01",
+      "name": "Indonesian 4-Way Smart Traffic Signal Post",
+      "file": "/assets/models/prop_traffic_signal_01.glb",
+      "category": "street_furniture",
+      "district": "barabai_central_01",
+      "pipelineStage": "sculta_procedural_blender_validated",
+      "dimensionsMeters": {
+        "width": 0.44,
+        "depth": 0.63,
+        "height": 4.66
+      },
+      "pivot": "bottom-center (0, 0, 0)",
+      "forwardAxis": "+Z",
+      "materialSlots": [
+        "mat_signal_steel",
+        "mat_signal_housing",
+        "mat_signal_red",
+        "mat_signal_amber",
+        "mat_signal_green"
+      ],
+      "dynamicSurfaceMeshes": [
+        "lens_red",
+        "lens_amber",
+        "lens_green"
+      ],
+      "lodPolicy": "Modular intersection signal post; instancing candidate in Phase 07",
+      "textureReferences": [],
+      "sourceProject": {
+        "scultaScript": "production/sculta/prop_traffic_signal_01.sculta",
+        "scultaBaseGlb": "production/sculta/prop_traffic_signal_01.base.glb"
+      },
+      "license": "COA Original Authored Asset (Sculta MCP + Blender 5.3.1 MCP)",
+      "provenance": "Inspired by Assets 08 & 18 in referensi/ breakdown sheets (style reference only)",
+      "triangleCount": 284,
+      "fileSizeBytes": 19864,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "prop_pln_substation_01",
+      "name": "Indonesian Compact PLN Roadside Transformer Box",
+      "file": "/assets/models/prop_pln_substation_01.glb",
+      "category": "street_furniture",
+      "district": "barabai_central_01",
+      "pipelineStage": "sculta_procedural_blender_validated",
+      "dimensionsMeters": {
+        "width": 1.36,
+        "depth": 1.06,
+        "height": 1.64
+      },
+      "pivot": "bottom-center (0, 0, 0)",
+      "forwardAxis": "+Z",
+      "materialSlots": [
+        "mat_pln_concrete",
+        "mat_pln_green",
+        "mat_pln_steel",
+        "mat_pln_warning",
+        "mat_pln_led"
+      ],
+      "dynamicSurfaceMeshes": [
+        "status_led"
+      ],
+      "lodPolicy": "Roadside utility detail prop",
+      "textureReferences": [],
+      "sourceProject": {
+        "scultaScript": "production/sculta/prop_pln_substation_01.sculta",
+        "scultaBaseGlb": "production/sculta/prop_pln_substation_01.base.glb"
+      },
+      "license": "COA Original Authored Asset (Sculta MCP + Blender 5.3.1 MCP)",
+      "provenance": "Inspired by Asset 24 in referensi/foto ref untuk props 3d objek pendukung web iklan kota barabai.jpeg (style reference only)",
+      "triangleCount": 84,
+      "fileSizeBytes": 10500,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "tree_tropical_ketapang_01",
+      "name": "Layered Tropical Ketapang Shade Tree",
+      "file": "/assets/models/tree_tropical_ketapang_01.glb",
+      "category": "vegetation",
+      "district": "barabai_central_01",
+      "pipelineStage": "blender_authored_stylized",
+      "dimensionsMeters": {
+        "width": 5.84,
+        "depth": 5.35,
+        "height": 6.01
+      },
+      "pivot": "bottom-center (0, 0, 0)",
+      "forwardAxis": "+Z",
+      "materialSlots": [
+        "mat_ketapang_bark",
+        "mat_ketapang_foliage_dark",
+        "mat_ketapang_foliage_mid",
+        "mat_ketapang_foliage_light"
+      ],
+      "dynamicSurfaceMeshes": [],
+      "lodPolicy": "Modular shade tree with scale/yaw variants; instancing candidate in Phase 07",
+      "textureReferences": [],
+      "sourceProject": {
+        "blenderAuthoring": "Authored directly in Blender 5.3.1 MCP via bmesh"
+      },
+      "license": "COA Original Authored Asset (Blender 5.3.1 MCP)",
+      "provenance": "Inspired by Asset 20 in referensi/foto ref untuk props 3d objek pendukung web iklan kota barabai.jpeg (style reference only)",
+      "triangleCount": 588,
+      "fileSizeBytes": 59544,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "tree_tropical_palm_01",
+      "name": "Tropical Roadside Palm Tree",
+      "file": "/assets/models/tree_tropical_palm_01.glb",
+      "category": "vegetation",
+      "district": "barabai_central_01",
+      "pipelineStage": "blender_authored_stylized",
+      "dimensionsMeters": {
+        "width": 4.24,
+        "depth": 4.24,
+        "height": 5.44
+      },
+      "pivot": "bottom-center (0, 0, 0)",
+      "forwardAxis": "+Z",
+      "materialSlots": [
+        "mat_palm_trunk",
+        "mat_palm_fronds"
+      ],
+      "dynamicSurfaceMeshes": [],
+      "lodPolicy": "Modular palm with scale/yaw variants; instancing candidate in Phase 07",
+      "textureReferences": [],
+      "sourceProject": {
+        "blenderAuthoring": "Authored directly in Blender 5.3.1 MCP via bmesh"
+      },
+      "license": "COA Original Authored Asset (Blender 5.3.1 MCP)",
+      "provenance": "Inspired by Asset 20 in referensi/foto ref untuk props 3d objek pendukung web iklan kota barabai.jpeg (style reference only)",
+      "triangleCount": 444,
+      "fileSizeBytes": 29352,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "vehicle_bus_barabai_01",
+      "name": "Barabai Urban Transit Bus (Sculpted)",
+      "file": "/assets/models/vehicle_bus_barabai_01.glb",
+      "category": "vehicle",
+      "district": "barabai_central_01",
+      "pipelineStage": "blender_authored_stylized",
+      "dimensionsMeters": {
+        "width": 2.45,
+        "depth": 8.5,
+        "height": 2.92
+      },
+      "pivot": "bottom-center (0, 0, 0)",
+      "forwardAxis": "+Z",
+      "materialSlots": [
+        "mat_bus_body",
+        "mat_bus_skirt",
+        "mat_bus_glass",
+        "mat_bus_accent",
+        "mat_headlight",
+        "mat_taillight",
+        "mat_tire",
+        "mat_rim"
+      ],
+      "dynamicSurfaceMeshes": [
+        "bus_windows",
+        "headlights",
+        "taillights",
+        "bus_accent"
+      ],
+      "lodPolicy": "Animated street traffic vehicle",
+      "textureReferences": [],
+      "sourceProject": {
+        "blenderFile": "production/blender/vehicle_bus_barabai_01.blend"
+      },
+      "license": "COA Original Authored Asset (Blender 5.3.1 MCP)",
+      "provenance": "Inspired by Asset 07 in referensi/foto ref untuk props 3d web iklan kota barabai.jpeg (style reference only)",
+      "triangleCount": 896,
+      "fileSizeBytes": 58952,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "vehicle_sedan_city_01",
+      "name": "Barabai City Electric Sedan (Sculpted)",
+      "file": "/assets/models/vehicle_sedan_city_01.glb",
+      "category": "vehicle",
+      "district": "barabai_central_01",
+      "pipelineStage": "blender_authored_stylized",
+      "dimensionsMeters": {
+        "width": 1.85,
+        "depth": 4.38,
+        "height": 1.42
+      },
+      "pivot": "bottom-center (0, 0, 0)",
+      "forwardAxis": "+Z",
+      "materialSlots": [
+        "mat_car_body",
+        "mat_car_trim",
+        "mat_car_glass",
+        "mat_headlight",
+        "mat_taillight",
+        "mat_tire",
+        "mat_rim"
+      ],
+      "dynamicSurfaceMeshes": [
+        "car_body",
+        "car_cabin",
+        "headlights",
+        "taillights"
+      ],
+      "lodPolicy": "Animated street traffic sedan with per-instance color tinting",
+      "textureReferences": [],
+      "sourceProject": {
+        "blenderFile": "production/blender/vehicle_sedan_city_01.blend"
+      },
+      "license": "COA Original Authored Asset (Blender 5.3.1 MCP)",
+      "provenance": "Inspired by Asset 07 in referensi/foto ref untuk props 3d web iklan kota barabai.jpeg (style reference only)",
+      "triangleCount": 728,
+      "fileSizeBytes": 49748,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "vehicle_bentor_barabai_01",
+      "name": "South Kalimantan Electric Bentor / Becak",
+      "file": "/assets/models/vehicle_bentor_barabai_01.glb",
+      "category": "vehicle",
+      "district": "barabai_central_01",
+      "pipelineStage": "blender_authored_stylized",
+      "dimensionsMeters": {
+        "width": 1.38,
+        "depth": 2.24,
+        "height": 1.82
+      },
+      "pivot": "bottom-center (0, 0, 0)",
+      "forwardAxis": "+Z",
+      "materialSlots": [
+        "mat_bentor_body",
+        "mat_bentor_canopy",
+        "mat_bentor_solar",
+        "mat_bentor_accent",
+        "mat_bentor_seat",
+        "mat_steel",
+        "mat_headlight",
+        "mat_taillight",
+        "mat_tire",
+        "mat_rim"
+      ],
+      "dynamicSurfaceMeshes": [
+        "bentor_body",
+        "bentor_accent",
+        "headlights",
+        "taillights"
+      ],
+      "lodPolicy": "Local Barabai street vehicle & parked warung anchor",
+      "textureReferences": [],
+      "sourceProject": {
+        "blenderFile": "production/blender/vehicle_bentor_barabai_01.blend"
+      },
+      "license": "COA Original Authored Asset (Blender 5.3.1 MCP)",
+      "provenance": "Inspired by Asset 11 in referensi/foto ref untuk props landmark 3d web iklan kota barabai.jpeg (style reference only)",
+      "triangleCount": 1452,
+      "fileSizeBytes": 97572,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "vehicle_kelotok_barabai_01",
+      "name": "South Kalimantan Solar-Canopy Kelotok Water Taxi",
+      "file": "/assets/models/vehicle_kelotok_barabai_01.glb",
+      "category": "vehicle",
+      "district": "barabai_central_01",
+      "pipelineStage": "blender_authored_stylized",
+      "dimensionsMeters": {
+        "width": 1.72,
+        "depth": 5.75,
+        "height": 1.62
+      },
+      "pivot": "bottom-center (0, 0, 0)",
+      "forwardAxis": "+Z",
+      "materialSlots": [
+        "mat_kelotok_wood",
+        "mat_kelotok_trim",
+        "mat_kelotok_solar",
+        "mat_kelotok_steel",
+        "mat_kelotok_lantern",
+        "mat_kelotok_accent"
+      ],
+      "dynamicSurfaceMeshes": [
+        "bow_lantern",
+        "hull_accent"
+      ],
+      "lodPolicy": "Animated Barabai riverboat gliding along west canal",
+      "textureReferences": [],
+      "sourceProject": {
+        "blenderFile": "production/blender/vehicle_kelotok_barabai_01.blend"
+      },
+      "license": "COA Original Authored Asset (Blender 5.3.1 MCP)",
+      "provenance": "Inspired by Asset 10 in referensi/foto ref untuk props landmark 3d web iklan kota barabai.jpeg (style reference only)",
+      "triangleCount": 620,
+      "fileSizeBytes": 45552,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "landmark_tugu_anggang_01",
+      "name": "Tugu Burung Anggang Barabai Monument",
+      "file": "/assets/models/landmark_tugu_anggang_01.glb",
+      "category": "landmark",
+      "district": "barabai_central_01",
+      "pipelineStage": "blender_authored_stylized",
+      "dimensionsMeters": {
+        "width": 6,
+        "depth": 4.65,
+        "height": 6.12
+      },
+      "pivot": "bottom-center (0, 0, 0)",
+      "forwardAxis": "+Z",
+      "materialSlots": [
+        "mat_tugu_mosaic",
+        "mat_tugu_stone_white",
+        "mat_tugu_stone_step",
+        "mat_tugu_lawn",
+        "mat_tugu_hedge",
+        "mat_tugu_cypress",
+        "mat_tugu_flower_red",
+        "mat_tugu_flower_yel",
+        "mat_tugu_pillar_brown",
+        "mat_tugu_gold",
+        "mat_tugu_crest_bg",
+        "mat_tugu_portal_blue",
+        "mat_tugu_arch_light",
+        "mat_hornbill_black",
+        "mat_hornbill_ruff",
+        "mat_hornbill_white",
+        "mat_hornbill_beak",
+        "mat_hornbill_casque",
+        "mat_hornbill_talons"
+      ],
+      "dynamicSurfaceMeshes": [],
+      "lodPolicy": "Hero cultural monument landmark in Block 01 center roundabout plaza",
+      "textureReferences": [],
+      "sourceProject": {
+        "blenderFile": "production/blender/landmark_tugu_anggang_01.blend"
+      },
+      "license": "COA Original Authored Asset (Blender 5.3.1 MCP)",
+      "provenance": "Inspired by Tugu Burung Anggang Barabai reference photo & Asset 09 breakdown sheet (style reference only)",
+      "triangleCount": 8988,
+      "fileSizeBytes": 630948,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "prop_utility_pole_pln_01",
+      "name": "Smart Indonesian PLN Utility Pole",
+      "file": "/assets/models/prop_utility_pole_pln_01.glb",
+      "category": "street_furniture",
+      "district": "barabai_central_01",
+      "pipelineStage": "blender_authored_stylized",
+      "dimensionsMeters": {
+        "width": 1.85,
+        "depth": 0.45,
+        "height": 7.4
+      },
+      "pivot": "bottom-center (0, 0, 0)",
+      "forwardAxis": "+Z",
+      "materialSlots": [
+        "mat_pln_pole_concrete",
+        "mat_pln_pole_steel",
+        "mat_pln_insulator",
+        "mat_pln_fiber_box",
+        "mat_pln_pole_led"
+      ],
+      "dynamicSurfaceMeshes": [
+        "pole_led"
+      ],
+      "lodPolicy": "Roadside concrete power pole paired with overhead catenary lines",
+      "textureReferences": [],
+      "sourceProject": {
+        "blenderFile": "production/blender/prop_utility_pole_pln_01.blend"
+      },
+      "license": "COA Original Authored Asset (Blender 5.3.1 MCP)",
+      "provenance": "Inspired by Asset 13 in referensi/foto ref untuk props landmark 3d web iklan kota barabai.jpeg (style reference only)",
+      "triangleCount": 548,
+      "fileSizeBytes": 38900,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "prop_river_jetty_01",
+      "name": "Floating Timber River Dock & Kelotok Jetty (Lanting)",
+      "file": "/assets/models/prop_river_jetty_01.glb",
+      "category": "infrastructure",
+      "district": "barabai_central_01",
+      "pipelineStage": "blender_authored_stylized",
+      "dimensionsMeters": {
+        "width": 5.3,
+        "depth": 4.8,
+        "height": 2.75
+      },
+      "pivot": "waterline-center (0, 0, 0)",
+      "forwardAxis": "-X river face / +X bank gangway",
+      "materialSlots": [
+        "mat_jetty_wood_dark",
+        "mat_jetty_plank",
+        "mat_jetty_pontoon",
+        "mat_jetty_solar",
+        "mat_jetty_steel",
+        "mat_jetty_lantern"
+      ],
+      "dynamicSurfaceMeshes": [
+        "dock_lantern"
+      ],
+      "lodPolicy": "West river canal landing dock anchored to east retaining wall",
+      "textureReferences": [],
+      "sourceProject": {
+        "blenderFile": "production/blender/prop_river_jetty_01.blend"
+      },
+      "license": "COA Original Authored Asset (Blender 5.3.1 MCP)",
+      "provenance": "Inspired by Assets 14 & 22 in referensi/ breakdown sheets (style reference only)",
+      "triangleCount": 980,
+      "fileSizeBytes": 67700,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "prop_river_buoy_01",
+      "name": "Solar River Navigation Buoy & Marker",
+      "file": "/assets/models/prop_river_buoy_01.glb",
+      "category": "infrastructure",
+      "district": "barabai_central_01",
+      "pipelineStage": "blender_authored_stylized",
+      "dimensionsMeters": {
+        "width": 1.24,
+        "depth": 1.24,
+        "height": 1.94
+      },
+      "pivot": "waterline-center (0, 0, 0)",
+      "forwardAxis": "+Z",
+      "materialSlots": [
+        "mat_buoy_yellow",
+        "mat_buoy_collar",
+        "mat_buoy_solar",
+        "mat_buoy_beacon"
+      ],
+      "dynamicSurfaceMeshes": [
+        "buoy_beacon"
+      ],
+      "lodPolicy": "Floating canal channel marker with solar beacon",
+      "textureReferences": [],
+      "sourceProject": {
+        "blenderFile": "production/blender/prop_river_buoy_01.blend"
+      },
+      "license": "COA Original Authored Asset (Blender 5.3.1 MCP)",
+      "provenance": "Inspired by Asset 23 in referensi/foto ref untuk props 3d objek pendukung web iklan kota barabai.jpeg (style reference only)",
+      "triangleCount": 444,
+      "fileSizeBytes": 33696,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "building_ruko_pitched_01",
+      "name": "Tropical 2-Storey Pitched Gable-Roof Shophouse",
+      "file": "/assets/models/building_ruko_pitched_01.glb",
+      "category": "building",
+      "district": "barabai_central_01",
+      "pipelineStage": "blender_authored_stylized",
+      "dimensionsMeters": {
+        "width": 11.61,
+        "depth": 12.18,
+        "height": 9.74
+      },
+      "pivot": "bottom-center (0, 0, 0)",
+      "forwardAxis": "+Z",
+      "materialSlots": [
+        "mat_pitched_plaster",
+        "mat_pitched_wood",
+        "mat_pitched_roof",
+        "mat_pitched_awning",
+        "mat_pitched_glass",
+        "mat_pitched_shopfront",
+        "mat_pitched_trim"
+      ],
+      "dynamicSurfaceMeshes": [
+        "shopfront_glazing"
+      ],
+      "lodPolicy": "Alternate pitched-roof ruko archetype breaking flat-roof repetition",
+      "textureReferences": [],
+      "sourceProject": {
+        "blenderFile": "production/blender/building_ruko_pitched_01.blend"
+      },
+      "license": "COA Original Authored Asset (Blender 5.3.1 MCP)",
+      "provenance": "Inspired by pitched corrugated-zinc foreground/midground shophouses in referensi/foto ref untuk web iklan kota barabai.jpeg (style reference only)",
+      "triangleCount": 1488,
+      "fileSizeBytes": 115792,
+      "validationStatus": "passed_blender_and_glb_contract"
+    },
+    {
+      "id": "building_house_banjar_stilt_01",
+      "name": "Riverside Traditional Wooden Stilt House (Rumah Panggung)",
+      "file": "/assets/models/building_house_banjar_stilt_01.glb",
+      "category": "building",
+      "district": "barabai_central_01",
+      "pipelineStage": "blender_authored_stylized",
+      "dimensionsMeters": {
+        "width": 7.6,
+        "depth": 7.75,
+        "height": 7.13
+      },
+      "pivot": "bottom-center (0, 0, 0)",
+      "forwardAxis": "+Z",
+      "materialSlots": [
+        "mat_stilt_ulin",
+        "mat_stilt_wall",
+        "mat_stilt_roof",
+        "mat_stilt_window",
+        "mat_stilt_lantern"
+      ],
+      "dynamicSurfaceMeshes": [
+        "warm_lanterns"
+      ],
+      "lodPolicy": "West riverbank residential vernacular architecture",
+      "textureReferences": [],
+      "sourceProject": {
+        "blenderFile": "production/blender/building_house_banjar_stilt_01.blend"
+      },
+      "license": "COA Original Authored Asset (Blender 5.3.1 MCP)",
+      "provenance": "Inspired by riverside wooden stilt houses in referensi/foto ref untuk web iklan kota barabai.jpeg (style reference only)",
+      "triangleCount": 1260,
+      "fileSizeBytes": 99820,
+      "validationStatus": "passed_blender_and_glb_contract"
+    }
+  ]
+}
