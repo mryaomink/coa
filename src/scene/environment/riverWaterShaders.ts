@@ -64,7 +64,7 @@ export const WATER_FRAGMENT_SHADER = /* glsl */ `
     vec3 baseCol = mix(uDeepColor, uShallowColor, shallow * 0.72 + ripple * 0.22);
     // Subtle moving sunlight/city specular sparkle
     float spec = smoothstep(0.68, 0.94, ripple) * fresnel * 0.75;
-    vec3 color = mix(baseCol, uSkyTint, clamp(fresnel * 0.68, 0.0, 0.78));
+    vec3 color = mix(baseCol, uSkyTint, clamp(0.12 + fresnel * 0.62, 0.0, 0.74));
     color += uSkyTint * spec * uGlowStrength;
     color = mix(color, uFoamColor, clamp(foam * 0.55, 0.0, 0.55));
 
@@ -74,7 +74,7 @@ export const WATER_FRAGMENT_SHADER = /* glsl */ `
     color += vec3(0.45, 0.22, 0.48) * bridgeProx * uGlowStrength * (0.25 + ripple * 0.35);
     color += vec3(0.55, 0.16, 0.34) * bridge2Prox * uGlowStrength * (0.22 + ripple * 0.32);
 
-    gl_FragColor = vec4(color, 1.0);
+    gl_FragColor = vec4(pow(color, vec3(0.4545)), 1.0);
   }
 `;
 
@@ -90,17 +90,17 @@ export const WATER_PALETTES: Record<
     glow: 0.45,
   },
   dusk: {
-    deep: '#102d3d',
-    shallow: '#1f4f61',
-    sky: '#567fa3',
-    foam: '#8db4c9',
-    glow: 0.85,
+    deep: '#13465f',
+    shallow: '#2a728e',
+    sky: '#5c9cc6',
+    foam: '#a9d2e3',
+    glow: 1.05,
   },
   night: {
-    deep: '#0b1c26',
-    shallow: '#142f3b',
-    sky: '#2c4f6b',
-    foam: '#4c738a',
-    glow: 0.9,
+    deep: '#0e2738',
+    shallow: '#1b4358',
+    sky: '#477799',
+    foam: '#6b97ae',
+    glow: 1.05,
   },
 };

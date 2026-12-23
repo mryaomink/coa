@@ -133,6 +133,22 @@ export const BARABAI_BLOCK_01 = {
       rotationY: Math.PI,
       scale: [0.94, 0.94, 0.92],
     },
+    {
+      id: 'bldg_river_house_nw_03',
+      label: 'Rumah Panggung Tepi Sungai (Utara)',
+      assetId: 'building_house_banjar_stilt_01',
+      position: [-48.0, 0, -32.0],
+      rotationY: Math.PI / 2 + 0.05,
+      scale: [1.0, 0.94, 0.92],
+    },
+    {
+      id: 'bldg_river_house_sw_03',
+      label: 'Rumah Panggung Tepi Sungai (Selatan)',
+      assetId: 'building_house_banjar_stilt_01',
+      position: [-49.0, 0, 38.0],
+      rotationY: Math.PI / 2 - 0.04,
+      scale: [0.9, 0.92, 0.9],
+    },
   ] satisfies PlacedBuildingSpec[],
 
   parkedBentor: {
@@ -197,10 +213,10 @@ export const BARABAI_BLOCK_01 = {
     },
     {
       id: 'bldg_shoplot_sw_west_01',
-      label: 'Southwest Riverfront Pitched Ruko',
+      label: 'Northwest Riverfront Pitched Ruko',
       assetId: 'building_ruko_pitched_01',
-      position: [-23.8, curbH, 12.0],
-      rotationY: Math.PI,
+      position: [-22.5, curbH, -49.0],
+      rotationY: 0,
       scale: [0.84, 0.78, 0.82],
       wallColor: MATERIAL_TOKENS.plasterCream.color,
       awningColor: MATERIAL_TOKENS.roofRust.color,
@@ -328,13 +344,13 @@ export const BARABAI_BLOCK_01 = {
     {
       id: 'prop_lamp_river_west_n_01',
       assetId: 'street_lamp_tropical_01',
-      position: [-43.8, 0, -8.2],
+      position: [-46.2, 0, -11.8],
       rotationY: 0,
     },
     {
       id: 'prop_lamp_river_west_s_01',
       assetId: 'street_lamp_tropical_01',
-      position: [-43.8, 0, 8.2],
+      position: [-46.2, 0, 11.8],
       rotationY: 0,
     },
     {
@@ -408,7 +424,7 @@ export const BARABAI_BLOCK_01 = {
     {
       id: 'tree_ketapang_river_bend_01',
       assetId: 'tree_tropical_ketapang_01',
-      position: [-26.2, 0, -28.5],
+      position: [-21.8, 0, -37.5],
       rotationY: 1.5,
       scale: 1.15,
     },

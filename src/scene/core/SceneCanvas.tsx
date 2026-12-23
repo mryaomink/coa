@@ -21,7 +21,10 @@ export function SceneCanvas() {
   );
 
   const handleCreated = useCallback(
-    ({ gl }: { gl: THREE.WebGLRenderer }) => {
+    ({ gl, scene, camera }: { gl: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera }) => {
+      if (import.meta.env.DEV) {
+        (window as unknown as Record<string, unknown>).__COA_DEBUG__ = { gl, scene, camera };
+      }
       cleanupRef.current?.();
 
       const canvas = gl.domElement;
@@ -94,7 +97,7 @@ export function SceneCanvas() {
         dpr={profile.dprRange}
         camera={{
           position: initialCameraPos.current,
-          fov: 42,
+          fov: 50,
           near: 0.15,
           far: 320,
         }}
@@ -102,7 +105,7 @@ export function SceneCanvas() {
           antialias: profile.antialias,
           powerPreference: 'default',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.08,
+          toneMappingExposure: 1.0,
         }}
         onCreated={handleCreated}
       >

@@ -109,11 +109,11 @@ export function TropicalGrassField({
     const rand = mulberry32(42019);
     const dummy = new THREE.Object3D();
 
-    // Clean open grass patches outside roads (|x|<5, |z|<5), sidewalks & river (-43.5..-31.0)
+    // Clean open grass patches outside roads (|x|<5, |z|<5), sidewalks & widened river
     const patches: ReadonlyArray<[number, number, number, number]> = [
-      // West riverbank grass bank (x = -54..-43.8, clear of road |z|<5.2 & houses)
-      [-54, -44.2, -32, -19],
-      [-54, -44.2, 19, 32],
+      // West riverbank grass bank (clear of widened canal wall x=-45.95, road & houses)
+      [-54, -47.0, -32, -19],
+      [-54, -47.0, 19, 32],
       // East riverbank verge & north green strip
       [-30.5, -19.5, -34, -24],
       [-30.5, -18.5, 20, 32],

@@ -7,13 +7,14 @@ import {
 } from '../city/districtManifest';
 import {
   InstancedGlbCollection,
+  type ExtractedPart,
   type InstanceTransform,
 } from '../environment/InstancedStreetscape';
+import { SafeGlbMount } from '../loaders/HybridAssetModels';
 import {
-  RukoPitchedGlbAsset,
-  SafeGlbMount,
-  ShoplotShellGlbAsset,
-} from '../loaders/HybridAssetModels';
+  tuneRukoPitchedPart,
+  tuneShoplotPart,
+} from '../loaders/shoplotTuning';
 import { getPbrTextureSet } from '../visual/pbrTextureFactory';
 import {
   LIGHTING_PRESETS,
@@ -88,6 +89,54 @@ export function ExpansionBlock({
           scale: t.scale,
         })),
     [layout.trees],
+  );
+
+  const shellInstances = useMemo<InstanceTransform[]>(
+    () =>
+      layout.shoplots
+        .filter((shop) => shop.assetId === 'building_shoplot_shell_01')
+        .map((shop) => ({
+          position: shop.position,
+          rotationY: shop.rotationY,
+          scale: shop.scale ?? 1,
+          color: shop.wallColor,
+          awningColor: shop.awningColor,
+        })),
+    [layout.shoplots],
+  );
+
+  const rukoInstances = useMemo<InstanceTransform[]>(
+    () =>
+      layout.shoplots
+        .filter((shop) => shop.assetId === 'building_ruko_pitched_01')
+        .map((shop) => ({
+          position: shop.position,
+          rotationY: shop.rotationY,
+          scale: shop.scale ?? 1,
+          color: shop.wallColor,
+          awningColor: shop.awningColor,
+        })),
+    [layout.shoplots],
+  );
+
+  const tuneShoplot = useMemo(
+    () => (part: ExtractedPart) =>
+      tuneShoplotPart(part, environmentPreset, true),
+    [environmentPreset],
+  );
+
+  const tuneRuko = useMemo(
+    () => (part: ExtractedPart) =>
+      tuneRukoPitchedPart(part, environmentPreset, true),
+    [environmentPreset],
+  );
+
+  const shoplotTint = useMemo(
+    () => ({
+      primaryPrefixes: ['shoplot_shell'],
+      secondaryPrefixes: ['front_awning'],
+    }),
+    [],
   );
 
   const tuneLamp = useMemo(
@@ -278,63 +327,81 @@ export function ExpansionBlock({
         </>
       )}
 
-      {/* Modular 2F Shophouse GLB Variants */}
-      {layout.shoplots.map((shop) => (
-        <group key={shop.id} name={shop.id} position={shop.position}>
-          {useGlb ? (
-            <SafeGlbMount
-              fallback={
-                <mesh position={[0, 3.9, 0]} castShadow receiveShadow>
+      {/* Modular 2F Shophouse GLB Variants — GPU-instanced per asset type with per-building wall & awning tints */}
+      {useGlb ? (
+        <SafeGlbMount
+          fallback={
+            <group name={`${blockId}_shoplot_fallback`}>
+              {layout.shoplots.map((shop) => (
+                <mesh
+                  key={shop.id}
+                  position={[
+                    shop.position[0],
+                    shop.position[1] + 3.9 * (shop.scale?.[1] ?? 1),
+                    shop.position[2],
+                  ]}
+                  castShadow
+                  receiveShadow
+                >
                   <boxGeometry args={[10.8, 7.8, 10.4]} />
                   <meshStandardMaterial
                     color={shop.wallColor ?? MATERIAL_TOKENS.plasterWarm.color}
                     roughness={0.88}
                   />
                 </mesh>
-              }
-            >
-              {shop.assetId === 'building_ruko_pitched_01' ? (
-                <RukoPitchedGlbAsset
-                  position={[0, 0, 0]}
-                  rotationY={shop.rotationY}
-                  scale={shop.scale}
-                  wallColor={shop.wallColor}
-                  awningColor={shop.awningColor}
-                  environmentPreset={environmentPreset}
-                  grayboxMode={grayboxMode}
-                />
-              ) : (
-                <ShoplotShellGlbAsset
-                  position={[0, 0, 0]}
-                  rotationY={shop.rotationY}
-                  scale={shop.scale}
-                  wallColor={shop.wallColor}
-                  awningColor={shop.awningColor}
-                  environmentPreset={environmentPreset}
-                  grayboxMode={grayboxMode}
-                />
-              )}
-            </SafeGlbMount>
-          ) : (
-            <mesh
-              position={[0, 3.9 * (shop.scale?.[1] ?? 1), 0]}
-              scale={shop.scale ?? [1, 1, 1]}
+              ))}
+            </group>
+          }
+        >
+          {shellInstances.length > 0 && (
+            <InstancedGlbCollection
+              assetId="building_shoplot_shell_01"
+              instances={shellInstances}
+              grayboxMode={grayboxMode}
+              textureMode="none"
               castShadow
-              receiveShadow
-            >
-              <boxGeometry args={[10.8, 7.8, 10.4]} />
-              <meshStandardMaterial
-                color={
-                  isClay
-                    ? MATERIAL_TOKENS.clayBuilding.color
-                    : (shop.wallColor ?? MATERIAL_TOKENS.plasterWarm.color)
-                }
-                roughness={0.88}
-              />
-            </mesh>
+              tint={shoplotTint}
+              onTuneMaterial={tuneShoplot}
+            />
           )}
-        </group>
-      ))}
+          {rukoInstances.length > 0 && (
+            <InstancedGlbCollection
+              assetId="building_ruko_pitched_01"
+              instances={rukoInstances}
+              grayboxMode={grayboxMode}
+              textureMode="none"
+              castShadow
+              tint={shoplotTint}
+              onTuneMaterial={tuneRuko}
+            />
+          )}
+        </SafeGlbMount>
+      ) : (
+        layout.shoplots.map((shop) => (
+          <mesh
+            key={shop.id}
+            position={[
+              shop.position[0],
+              shop.position[1] + 3.9 * (shop.scale?.[1] ?? 1),
+              shop.position[2],
+            ]}
+            rotation={[0, shop.rotationY, 0]}
+            scale={shop.scale ?? [1, 1, 1]}
+            castShadow
+            receiveShadow
+          >
+            <boxGeometry args={[10.8, 7.8, 10.4]} />
+            <meshStandardMaterial
+              color={
+                isClay
+                  ? MATERIAL_TOKENS.clayBuilding.color
+                  : (shop.wallColor ?? MATERIAL_TOKENS.plasterWarm.color)
+              }
+              roughness={0.88}
+            />
+          </mesh>
+        ))
+      )}
 
       {/* GPU-instanced streetlamps, PLN box & tropical trees for this expansion block */}
       {useGlb && (

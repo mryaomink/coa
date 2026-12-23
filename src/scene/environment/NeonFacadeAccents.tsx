@@ -39,7 +39,9 @@ const NEON_FACADE_SIGNS: readonly NeonSignSpec[] = [
   // East & West flanking shophouses
   { pos: [24.6, curbH + 3.95, -6.5], ry: 0, w: 3.6, h: 0.72, color: '#fb923c' },
   { pos: [24.6, curbH + 6.2, -6.5], ry: 0, w: 2.4, h: 1.1, color: '#22d3ee' },
-  { pos: [-23.8, curbH + 3.6, 6.8], ry: Math.PI, w: 3.4, h: 0.68, color: '#f472b6' },
+  // Northwest riverfront pitched ruko (relocated off the river sightline)
+  { pos: [-22.5, curbH + 4.9, -43.95], ry: 0, w: 3.0, h: 1.0, color: '#22d3ee' },
+  { pos: [-17.58, curbH + 3.6, -49.0], ry: Math.PI / 2, w: 2.6, h: 0.8, color: '#f472b6' },
   { pos: [11.6, curbH + 1.8, 8.42], ry: Math.PI, w: 3.2, h: 0.45, color: '#ef4444' },
   // Ground-floor warm under-awning arcade glow strips (Central Corner, SW & NE Koi)
   { pos: [-11.8, curbH + 3.05, -5.85], ry: 0, w: 6.8, h: 0.24, color: '#ffb347' },

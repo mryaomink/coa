@@ -116,8 +116,8 @@ export const CITY_EXPLORER_ITEMS: readonly CityPoiDefinition[] = [
     blockId: BARABAI_BLOCK_01.blockId,
     buildingId: BARABAI_BLOCK_01.riverBridge.id,
     cameraPose: {
-      position: [-37.2, 8.5, 16.5],
-      target: [-36.2, 2.2, 0],
+      position: [-38.35, 8.5, 16.5],
+      target: [-37.35, 2.2, 0],
     },
   },
   {
@@ -166,8 +166,8 @@ export const CITY_EXPLORER_ITEMS: readonly CityPoiDefinition[] = [
     districtId: BARABAI_BLOCK_01.districtId,
     blockId: BARABAI_BLOCK_01.blockId,
     cameraPose: {
-      position: [14.0, 19.5, 29.5],
-      target: [-4.5, 3.6, -5.5],
+      position: [24.0, 40.0, 66.0],
+      target: [-2.0, 21.2, 2.0],
     },
   },
 ];

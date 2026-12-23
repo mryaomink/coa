@@ -1,8 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { BARABAI_BLOCK_01 } from '../city/barabaiBlock01';
+import { useAppStore } from '../../stores/useAppStore';
 import { PHASE03_GLB_URLS, type AssetId } from '../loaders/assetManifest';
+import { getMergedGlbParts } from '../loaders/glbMerge';
 import { getPbrTextureSet } from '../visual/pbrTextureFactory';
 import {
   LIGHTING_PRESETS,
@@ -14,10 +17,14 @@ import type { EnvironmentPreset, GrayboxRenderMode } from '../../types/app';
 export interface InstanceTransform {
   position: [number, number, number];
   rotationY: number;
-  scale?: number;
+  scale?: number | [number, number, number];
+  /** Primary per-instance tint (e.g. shoplet wall colour) */
+  color?: string;
+  /** Secondary per-instance tint (e.g. shoplet awning colour) */
+  awningColor?: string;
 }
 
-interface ExtractedPart {
+export interface ExtractedPart {
   name: string;
   geometry: THREE.BufferGeometry;
   material: THREE.MeshStandardMaterial;
@@ -28,10 +35,13 @@ interface ExtractedPart {
   originalMetalness: number;
 }
 
+export type InstancedTextureMode = 'auto' | 'none' | 'galvanized' | 'foliage';
+
 /**
- * Extracts sub-meshes from a cached GLB and renders N placements via GPU
- * InstancedMesh. Updates shared cloned materials in-place on environment/clay
- * changes without rebuilding geometry or replacing city models.
+ * Extracts merged same-material sub-meshes from a cached GLB and renders N
+ * placements via GPU InstancedMesh. Updates shared cloned materials in-place
+ * on environment/clay changes without rebuilding geometry or replacing city
+ * models.
  */
 export function InstancedGlbCollection({
   assetId,
@@ -40,6 +50,8 @@ export function InstancedGlbCollection({
   clayAccent = false,
   castShadow = false,
   onTuneMaterial,
+  textureMode = 'auto',
+  tint,
 }: {
   assetId: AssetId;
   instances: readonly InstanceTransform[];
@@ -47,32 +59,33 @@ export function InstancedGlbCollection({
   clayAccent?: boolean;
   castShadow?: boolean;
   onTuneMaterial?: (part: ExtractedPart) => void;
+  textureMode?: InstancedTextureMode;
+  tint?: {
+    primaryPrefixes: readonly string[];
+    secondaryPrefixes?: readonly string[];
+  };
 }) {
   const { scene } = useGLTF(PHASE03_GLB_URLS[assetId]);
   const meshRefs = useRef<Array<THREE.InstancedMesh | null>>([]);
   const isClay = grayboxMode === 'clay';
 
   const parts = useMemo<ExtractedPart[]>(() => {
-    scene.updateMatrixWorld(true);
+    const merged = getMergedGlbParts(scene);
     const extracted: ExtractedPart[] = [];
-    scene.traverse((node) => {
-      if (!(node instanceof THREE.Mesh)) return;
-      const srcMat = Array.isArray(node.material)
-        ? node.material[0]
-        : node.material;
-      if (!(srcMat instanceof THREE.MeshStandardMaterial)) return;
-      const cloned = srcMat.clone();
+    for (const part of merged) {
+      if (!(part.material instanceof THREE.MeshStandardMaterial)) continue;
+      const cloned = part.material.clone();
       extracted.push({
-        name: node.name,
-        geometry: node.geometry,
+        name: part.name,
+        geometry: part.geometry,
         material: cloned,
-        localMatrix: node.matrixWorld.clone(),
+        localMatrix: new THREE.Matrix4(),
         originalColor: cloned.color.clone(),
         originalEmissive: cloned.emissive.clone(),
         originalRoughness: cloned.roughness,
         originalMetalness: cloned.metalness,
       });
-    });
+    }
     return extracted;
   }, [scene]);
 
@@ -82,27 +95,54 @@ export function InstancedGlbCollection({
     };
   }, [parts]);
 
-  // Apply instance matrices once per placement array
+  // Apply instance matrices (and optional per-instance tints) once per placement array
   useLayoutEffect(() => {
     const dummy = new THREE.Object3D();
     const finalMat = new THREE.Matrix4();
+    const tintColor = new THREE.Color();
 
     parts.forEach((part, partIdx) => {
       const instMesh = meshRefs.current[partIdx];
       if (!instMesh) return;
+      const lower = part.name.toLowerCase();
+      const primary = tint
+        ? tint.primaryPrefixes.some((p) => lower.startsWith(p))
+        : false;
+      const secondary = tint
+        ? (tint.secondaryPrefixes?.some((p) => lower.startsWith(p)) ?? false)
+        : false;
+
       instances.forEach((inst, idx) => {
         dummy.position.set(...inst.position);
         dummy.rotation.set(0, inst.rotationY, 0);
-        const s = inst.scale ?? 1;
-        dummy.scale.set(s, s, s);
+        if (Array.isArray(inst.scale)) {
+          dummy.scale.set(...inst.scale);
+        } else {
+          const s = inst.scale ?? 1;
+          dummy.scale.set(s, s, s);
+        }
         dummy.updateMatrix();
         finalMat.multiplyMatrices(dummy.matrix, part.localMatrix);
         instMesh.setMatrixAt(idx, finalMat);
+
+        if (tint && (primary || secondary)) {
+          if (isClay) {
+            tintColor.set('#ffffff');
+          } else if (primary) {
+            tintColor.set(inst.color ?? '#ffffff');
+          } else {
+            tintColor.set(inst.awningColor ?? '#ffffff');
+          }
+          instMesh.setColorAt(idx, tintColor);
+        }
       });
       instMesh.instanceMatrix.needsUpdate = true;
+      if (instMesh.instanceColor) {
+        instMesh.instanceColor.needsUpdate = true;
+      }
       instMesh.computeBoundingSphere();
     });
-  }, [instances, parts]);
+  }, [instances, isClay, parts, tint]);
 
   // Update PBR & emissive material properties in-place without rebuilding meshes
   useEffect(() => {
@@ -126,7 +166,19 @@ export function InstancedGlbCollection({
         part.material.roughness = part.originalRoughness;
         part.material.metalness = part.originalMetalness;
         const lower = part.name.toLowerCase();
-        if (assetId.startsWith('tree_')) {
+        const mode =
+          textureMode === 'auto'
+            ? assetId.startsWith('tree_')
+              ? 'foliage'
+              : 'galvanized'
+            : textureMode;
+        if (mode === 'none') {
+          part.material.map = null;
+          part.material.roughnessMap = null;
+          part.material.bumpMap = null;
+          part.material.emissiveMap = null;
+          part.material.bumpScale = 0;
+        } else if (mode === 'foliage') {
           const tex = getPbrTextureSet(
             lower.includes('trunk') || lower.includes('bark') || lower.includes('stem')
               ? 'foliageBark'
@@ -150,7 +202,7 @@ export function InstancedGlbCollection({
       }
       part.material.needsUpdate = true;
     }
-  }, [assetId, clayAccent, isClay, onTuneMaterial, parts]);
+  }, [assetId, clayAccent, isClay, onTuneMaterial, parts, textureMode]);
 
   if (instances.length === 0) {
     return null;
@@ -185,12 +237,14 @@ function InstancedLampGlowCones({
   environmentPreset: EnvironmentPreset;
   grayboxMode: GrayboxRenderMode;
 }) {
+  const qualityTier = useAppStore((s) => s.qualityTier);
   const practical =
     grayboxMode === 'clay'
       ? 0
       : LIGHTING_PRESETS[environmentPreset].practicalLightIntensity;
   const coneRef = useRef<THREE.InstancedMesh>(null);
   const poolRef = useRef<THREE.InstancedMesh>(null);
+  const bloomRef = useRef<THREE.InstancedMesh>(null);
 
   // Soft radial falloff texture so streetlamp ground pools blend smoothly onto wet asphalt
   const softPoolTexture = useMemo(() => {
@@ -249,9 +303,48 @@ function InstancedLampGlowCones({
       });
       poolRef.current.instanceMatrix.needsUpdate = true;
     }
+
+    if (bloomRef.current) {
+      lamps.forEach((lamp, idx) => {
+        const cos = Math.cos(lamp.rotationY);
+        const sin = Math.sin(lamp.rotationY);
+        const wx = lamp.position[0] + 1.68 * cos;
+        const wz = lamp.position[2] - 1.68 * sin;
+        dummy.position.set(wx, lamp.position[1] + 5.32, wz);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        bloomRef.current!.setMatrixAt(idx, dummy.matrix);
+      });
+      bloomRef.current.instanceMatrix.needsUpdate = true;
+    }
   }, [practical]);
 
   const active = practical > 0;
+  const bloomActive = active && qualityTier === 'high';
+
+  // Camera-facing additive halo sprites (High tier only, dusk/night)
+  useFrame((state) => {
+    const bloom = bloomRef.current;
+    if (!bloom || !bloomActive) return;
+    const dummy = new THREE.Object3D();
+    const lamps = BARABAI_BLOCK_01.streetLamps;
+    for (let idx = 0; idx < lamps.length; idx += 1) {
+      const lamp = lamps[idx];
+      const cos = Math.cos(lamp.rotationY);
+      const sin = Math.sin(lamp.rotationY);
+      dummy.position.set(
+        lamp.position[0] + 1.68 * cos,
+        lamp.position[1] + 5.32,
+        lamp.position[2] - 1.68 * sin,
+      );
+      dummy.quaternion.copy(state.camera.quaternion);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      bloom.setMatrixAt(idx, dummy.matrix);
+    }
+    bloom.instanceMatrix.needsUpdate = true;
+  });
 
   return (
     <group name="instanced_lamp_practicals" visible={active}>
@@ -286,6 +379,27 @@ function InstancedLampGlowCones({
           side={THREE.DoubleSide}
           depthWrite={false}
           blending={THREE.AdditiveBlending}
+        />
+      </instancedMesh>
+
+      {/* High-tier only: soft additive bloom halos around each lamp head */}
+      <instancedMesh
+        ref={bloomRef}
+        args={[undefined, undefined, BARABAI_BLOCK_01.streetLamps.length]}
+        visible={bloomActive}
+        frustumCulled={false}
+        raycast={() => null}
+        renderOrder={2}
+      >
+        <planeGeometry args={[3.6, 3.6]} />
+        <meshBasicMaterial
+          map={softPoolTexture}
+          color="#ffd7a0"
+          transparent
+          opacity={Math.min(0.62, practical * 0.48)}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+          toneMapped={false}
         />
       </instancedMesh>
     </group>

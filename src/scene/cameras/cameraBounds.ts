@@ -26,7 +26,7 @@ export const COA_CAMERA_BOUNDS: CameraWorldBounds = {
   targetMinX: -48,
   targetMaxX: 78,
   targetMinY: 0.6,
-  targetMaxY: 18,
+  targetMaxY: 28,
   targetMinZ: -44,
   targetMaxZ: 74,
 };

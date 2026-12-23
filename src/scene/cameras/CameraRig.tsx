@@ -44,7 +44,10 @@ export function CameraRig() {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const desiredPosRef = useRef(new THREE.Vector3());
   const desiredTargetRef = useRef(new THREE.Vector3());
+  const introStartPosRef = useRef(new THREE.Vector3());
+  const introElapsedRef = useRef(0);
   const isTransitioningRef = useRef(false);
+  const isIntroRef = useRef(false);
   const initializedRef = useRef(false);
 
   // Zero-allocation scratch vectors + velocity state for silky keyboard pan
@@ -62,20 +65,57 @@ export function CameraRig() {
 
     if (!initializedRef.current) {
       initializedRef.current = true;
-      camera.position.copy(desiredPosRef.current);
+      const reducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
       if (controlsRef.current) {
         controlsRef.current.target.copy(desiredTargetRef.current);
+      }
+
+      if (reducedMotion) {
+        camera.position.copy(desiredPosRef.current);
+        if (controlsRef.current) {
+          controlsRef.current.update();
+        } else {
+          camera.lookAt(desiredTargetRef.current);
+        }
+        isTransitioningRef.current = false;
+        isIntroRef.current = false;
+        return;
+      }
+
+      // Cinematic establishing pull-back: start slightly further out & higher,
+      // then ease into the hero composition (interruptible by any input).
+      introStartPosRef.current
+        .copy(desiredPosRef.current)
+        .sub(desiredTargetRef.current)
+        .multiplyScalar(1.32)
+        .add(desiredTargetRef.current);
+      introStartPosRef.current.y += 5.5;
+      constrainCameraPositionInPlace(introStartPosRef.current);
+      camera.position.copy(introStartPosRef.current);
+      introElapsedRef.current = 0;
+      isIntroRef.current = true;
+      isTransitioningRef.current = true;
+      if (controlsRef.current) {
         controlsRef.current.update();
       } else {
         camera.lookAt(desiredTargetRef.current);
       }
-      isTransitioningRef.current = false;
       return;
     }
 
     panVelocityRef.current.set(0, 0, 0);
+    isIntroRef.current = false;
     isTransitioningRef.current = true;
   }, [camera, cameraPreset, cameraTransitionNonce]);
+
+  useEffect(() => {
+    if (import.meta.env.DEV) {
+      (window as unknown as Record<string, unknown>).__COA_CONTROLS__ = controlsRef.current;
+    }
+  });
 
   useEffect(() => {
     if (!guidedRequest) {
@@ -86,6 +126,7 @@ export function CameraRig() {
     constrainCameraPositionInPlace(desiredPosRef.current);
     clampTargetInPlace(desiredTargetRef.current);
     panVelocityRef.current.set(0, 0, 0);
+    isIntroRef.current = false;
     isTransitioningRef.current = true;
   }, [guidedRequest]);
 
@@ -111,6 +152,7 @@ export function CameraRig() {
         key === 'arrowright'
       ) {
         pressedKeysRef.current.add(key);
+        isIntroRef.current = false;
         isTransitioningRef.current = false;
         return;
       }
@@ -150,27 +192,51 @@ export function CameraRig() {
     const controls = controlsRef.current;
     const safeDelta = Math.min(delta, 0.05);
 
-    // 1. Silky exponential guided transition
+    // 1. Cinematic ease-in intro (2.8s cubic ease-out) or silky guided flight
     if (isTransitioningRef.current) {
-      const alpha = 1 - Math.exp(-safeDelta * 5.2);
-      camera.position.lerp(desiredPosRef.current, alpha);
-      if (controls) {
-        controls.target.lerp(desiredTargetRef.current, alpha);
-      } else {
-        camera.lookAt(desiredTargetRef.current);
-      }
-
-      const posDone = camera.position.distanceTo(desiredPosRef.current) < 0.05;
-      const targetDone = controls
-        ? controls.target.distanceTo(desiredTargetRef.current) < 0.05
-        : true;
-
-      if (posDone && targetDone) {
-        camera.position.copy(desiredPosRef.current);
+      if (isIntroRef.current) {
+        introElapsedRef.current += safeDelta;
+        const t = Math.min(introElapsedRef.current / 2.8, 1);
+        const eased = 1 - Math.pow(1 - t, 3);
+        camera.position.lerpVectors(
+          introStartPosRef.current,
+          desiredPosRef.current,
+          eased,
+        );
         if (controls) {
           controls.target.copy(desiredTargetRef.current);
+        } else {
+          camera.lookAt(desiredTargetRef.current);
         }
-        isTransitioningRef.current = false;
+        if (t >= 1) {
+          camera.position.copy(desiredPosRef.current);
+          if (controls) {
+            controls.target.copy(desiredTargetRef.current);
+          }
+          isIntroRef.current = false;
+          isTransitioningRef.current = false;
+        }
+      } else {
+        const alpha = 1 - Math.exp(-safeDelta * 4.8);
+        camera.position.lerp(desiredPosRef.current, alpha);
+        if (controls) {
+          controls.target.lerp(desiredTargetRef.current, alpha);
+        } else {
+          camera.lookAt(desiredTargetRef.current);
+        }
+
+        const posDone = camera.position.distanceTo(desiredPosRef.current) < 0.05;
+        const targetDone = controls
+          ? controls.target.distanceTo(desiredTargetRef.current) < 0.05
+          : true;
+
+        if (posDone && targetDone) {
+          camera.position.copy(desiredPosRef.current);
+          if (controls) {
+            controls.target.copy(desiredTargetRef.current);
+          }
+          isTransitioningRef.current = false;
+        }
       }
     }
 
@@ -222,15 +288,15 @@ export function CameraRig() {
       ref={controlsRef}
       makeDefault
       enableDamping
-      dampingFactor={0.055}
+      dampingFactor={0.05}
       enableRotate
       enablePan
       enableZoom
       zoomToCursor
       screenSpacePanning={false}
-      panSpeed={1.15}
-      rotateSpeed={0.9}
-      zoomSpeed={1.65}
+      panSpeed={1.05}
+      rotateSpeed={0.78}
+      zoomSpeed={1.5}
       minDistance={2.8}
       maxDistance={95.0}
       minPolarAngle={0.14}
@@ -240,6 +306,7 @@ export function CameraRig() {
         TWO: THREE.TOUCH.DOLLY_PAN,
       }}
       onStart={() => {
+        isIntroRef.current = false;
         isTransitioningRef.current = false;
         panVelocityRef.current.set(0, 0, 0);
       }}

@@ -47,7 +47,7 @@ export function InstancedUrbanProps({
   const signBoardRef = useRef<THREE.InstancedMesh>(null);
 
   const data = useMemo(() => {
-    // 1. Riverbank metal handrail posts & top rails (east x=-31.25, west x=-43.15)
+    // 1. Riverbank metal handrail posts & top rails (east x=-31.25, west x=-45.15)
     const posts: TransformItem[] = [];
     const rails: TransformItem[] = [];
     const addSpan = (x: number, z0: number, z1: number) => {
@@ -65,8 +65,8 @@ export function InstancedUrbanProps({
     addSpan(-31.25, 5.8, 11.0);
     addSpan(-31.25, 16.0, 44);
     // West bank (gap for bridge -5.6..5.6)
-    addSpan(-43.15, -44, -5.8);
-    addSpan(-43.15, 5.8, 44);
+    addSpan(-45.15, -44, -5.8);
+    addSpan(-45.15, 5.8, 44);
 
     // 2. Curated sidewalk potted tropical planters (clear of kiosks, awnings, and vehicles)
     const planters: TransformItem[] = [
@@ -105,7 +105,7 @@ export function InstancedUrbanProps({
       { x: 4.35, y: curbH, z: -10.8, ry: Math.PI },
       { x: -4.35, y: curbH, z: 10.8, ry: 0 },
       { x: -29.2, y: curbH, z: -4.35, ry: Math.PI / 2 },
-      { x: -44.2, y: 0, z: 4.35, ry: -Math.PI / 2 },
+      { x: -46.0, y: 0, z: 4.35, ry: -Math.PI / 2 },
       { x: -4.35, y: curbH, z: -26.5, ry: 0 },
       { x: 4.35, y: curbH, z: -26.5, ry: Math.PI },
     ];

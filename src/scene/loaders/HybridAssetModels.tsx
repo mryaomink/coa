@@ -10,16 +10,15 @@ import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { createSignTestTexture } from '../graybox/signTextureFactory';
-import {
-  getPbrTextureSet,
-  type PbrMaterialKind,
-} from '../visual/pbrTextureFactory';
-import {
-  LIGHTING_PRESETS,
-  MATERIAL_TOKENS,
-  WORLD_UNITS,
-} from '../visual/visualTokens';
+import { getPbrTextureSet } from '../visual/pbrTextureFactory';
+import { LIGHTING_PRESETS, WORLD_UNITS } from '../visual/visualTokens';
 import { PHASE03_GLB_URLS, type AssetId } from './assetManifest';
+import { getMergedGlbParts } from './glbMerge';
+import {
+  applyClayOverride,
+  applyPbrMaps,
+  clearPbrMaps,
+} from './materialHelpers';
 import type { AdCreativeTheme } from '../../types/advertising';
 import type { EnvironmentPreset, GrayboxRenderMode } from '../../types/app';
 
@@ -64,6 +63,12 @@ export function SafeGlbMount({
   );
 }
 
+/**
+ * Builds a lightweight render graph from a cached glTF scene by collapsing
+ * same-material primitives (see glbMerge.ts). Merged geometries are shared
+ * across every instance of the asset; only materials are cloned per mount so
+ * per-slot creative textures and preset tuning stay isolated.
+ */
 function cloneSceneWithClonedMaterials(
   source: THREE.Object3D,
   enableCastShadow = true,
@@ -71,61 +76,20 @@ function cloneSceneWithClonedMaterials(
   root: THREE.Object3D;
   clonedMaterials: THREE.Material[];
 } {
-  const root = source.clone(true);
+  const root = new THREE.Group();
   const clonedMaterials: THREE.Material[] = [];
 
-  root.traverse((node) => {
-    if (node instanceof THREE.Mesh) {
-      node.castShadow = enableCastShadow;
-      node.receiveShadow = true;
-      if (Array.isArray(node.material)) {
-        node.material = node.material.map((m) => {
-          const copy = m.clone();
-          clonedMaterials.push(copy);
-          return copy;
-        });
-      } else if (node.material) {
-        const copy = node.material.clone();
-        clonedMaterials.push(copy);
-        node.material = copy;
-      }
-    }
-  });
+  for (const part of getMergedGlbParts(source)) {
+    const copy = part.material.clone();
+    clonedMaterials.push(copy);
+    const mesh = new THREE.Mesh(part.geometry, copy);
+    mesh.name = part.name;
+    mesh.castShadow = enableCastShadow;
+    mesh.receiveShadow = true;
+    root.add(mesh);
+  }
 
   return { root, clonedMaterials };
-}
-
-function applyPbrMaps(
-  mat: THREE.MeshStandardMaterial,
-  kind: PbrMaterialKind,
-  bumpScale = 0.04,
-) {
-  const tex = getPbrTextureSet(kind);
-  if (!tex) return;
-  mat.map = tex.map;
-  mat.roughnessMap = tex.roughnessMap ?? null;
-  mat.bumpMap = tex.bumpMap ?? null;
-  mat.bumpScale = tex.bumpMap ? bumpScale : 0;
-  mat.needsUpdate = true;
-}
-
-function clearPbrMaps(mat: THREE.MeshStandardMaterial) {
-  mat.map = null;
-  mat.roughnessMap = null;
-  mat.bumpMap = null;
-  mat.emissiveMap = null;
-  mat.bumpScale = 0;
-}
-
-function applyClayOverride(mat: THREE.MeshStandardMaterial, accent = false) {
-  const token = accent ? MATERIAL_TOKENS.clayAccent : MATERIAL_TOKENS.clayBuilding;
-  clearPbrMaps(mat);
-  mat.color.set(token.color);
-  mat.emissive.set('#000000');
-  mat.emissiveIntensity = 0;
-  mat.roughness = token.roughness;
-  mat.metalness = token.metalness;
-  mat.needsUpdate = true;
 }
 
 export interface KioskGlbProps {

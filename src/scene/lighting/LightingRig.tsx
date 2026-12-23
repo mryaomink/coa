@@ -29,60 +29,80 @@ export function LightingRig() {
         key={environmentPreset}
         resolution={64}
         frames={1}
-        environmentIntensity={isClay ? 0.35 : isDark ? 0.85 : 0.76}
+        environmentIntensity={
+          isClay
+            ? 0.35
+            : environmentPreset === 'day'
+              ? 0.74
+              : environmentPreset === 'dusk'
+                ? 0.62
+                : 0.52
+        }
       >
-        {/* Overhead tropical sky dome */}
+        {/* Overhead cool blue-hour sky dome (dominant reflection on wet asphalt) */}
         <Lightformer
           form="ring"
-          intensity={environmentPreset === 'day' ? 1.9 : 1.55}
+          intensity={
+            environmentPreset === 'day'
+              ? 1.65
+              : environmentPreset === 'dusk'
+                ? 1.18
+                : 0.88
+          }
           color={config.hemiSky}
-          scale={[42, 42, 1]}
-          position={[0, 20, 0]}
+          scale={[44, 44, 1]}
+          position={[0, 21, 0]}
           rotation={[Math.PI / 2, 0, 0]}
         />
-        {/* Primary horizon key glow (sunset amber in dusk, crisp daylight in day) */}
+        {/* Restrained horizon key glow (warm sunset accent in dusk, crisp daylight in day) */}
         <Lightformer
           form="rect"
-          intensity={environmentPreset === 'dusk' ? 2.6 : environmentPreset === 'day' ? 1.65 : 0.65}
-          color={environmentPreset === 'dusk' ? '#ff9d57' : config.sunColor}
-          scale={[44, 12, 1]}
-          position={[-26, 7, 20]}
+          intensity={
+            environmentPreset === 'dusk'
+              ? 1.42
+              : environmentPreset === 'day'
+                ? 1.45
+                : 0.44
+          }
+          color={environmentPreset === 'dusk' ? '#ff9550' : config.sunColor}
+          scale={[38, 9, 1]}
+          position={[-28, 6, 22]}
           target={[0, 0, 0]}
         />
         {/* Cool western Barabai River water-sky reflection bounce */}
         <Lightformer
           form="rect"
-          intensity={environmentPreset === 'day' ? 1.15 : 1.65}
-          color={environmentPreset === 'day' ? '#9bd0e8' : '#38bdf8'}
-          scale={[24, 10, 1]}
+          intensity={environmentPreset === 'day' ? 1.0 : 0.96}
+          color={environmentPreset === 'day' ? '#9bd0e8' : '#3aa8df'}
+          scale={[22, 8, 1]}
           position={[-38, 4, 0]}
           target={[0, 0, 0]}
         />
-        {/* Cool cyan, magenta & amber urban billboard reflection bounce for dusk/night wet asphalt */}
+        {/* Low-intensity cyan, magenta & amber urban billboard bounce for dusk/night wet asphalt */}
         {isDark && !isClay && (
           <>
             <Lightformer
               form="rect"
-              intensity={2.9}
+              intensity={1.38}
               color="#22d3ee"
-              scale={[16, 8, 1]}
-              position={[-16, 7, -14]}
+              scale={[12, 5, 1]}
+              position={[-17, 6, -14]}
               target={[0, 0, 0]}
             />
             <Lightformer
               form="rect"
-              intensity={2.4}
+              intensity={1.12}
               color="#f472b6"
-              scale={[16, 8, 1]}
-              position={[16, 8, -14]}
+              scale={[12, 5, 1]}
+              position={[16, 7, -14]}
               target={[0, 0, 0]}
             />
             <Lightformer
               form="rect"
-              intensity={2.6}
-              color="#ffae52"
-              scale={[18, 6, 1]}
-              position={[12, 4, 14]}
+              intensity={1.46}
+              color="#ff9e4a"
+              scale={[14, 4.5, 1]}
+              position={[12, 3.5, 14]}
               target={[0, 0, 0]}
             />
           </>
@@ -95,8 +115,8 @@ export function LightingRig() {
           environmentPreset === 'day'
             ? 0.18
             : environmentPreset === 'dusk'
-              ? 0.14
-              : 0.12
+              ? 0.08
+              : 0.07
         }
       />
 
@@ -132,8 +152,8 @@ export function LightingRig() {
       {/* Subtle warm urban street-level fill light adding relief to pilasters, cornices & awnings */}
       <directionalLight
         position={[24, 9, 26]}
-        color={environmentPreset === 'day' ? '#ffe7c4' : '#ffab66'}
-        intensity={environmentPreset === 'day' ? 0.24 : environmentPreset === 'dusk' ? 0.34 : 0.22}
+        color={environmentPreset === 'day' ? '#ffe7c4' : '#ffb070'}
+        intensity={environmentPreset === 'day' ? 0.24 : environmentPreset === 'dusk' ? 0.4 : 0.26}
       />
     </>
   );

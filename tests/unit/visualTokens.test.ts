@@ -27,7 +27,10 @@ describe('visualTokens', () => {
       1.7 + WORLD_UNITS.curbHeight,
       2,
     );
-    expect(CAMERA_PRESETS.birdsEye.position[1]).toBeGreaterThan(20);
+    // Reference-matched high three-quarter aerial framing: looks down over the
+    // foreground intersection, river bend and shophouse sprawl toward the skyline.
+    expect(CAMERA_PRESETS.birdsEye.position[1]).toBeGreaterThan(30);
+    expect(CAMERA_PRESETS.birdsEye.position[1]).toBeLessThan(50);
   });
 
   it('scales emissive and practical lighting progressively from day to night', () => {

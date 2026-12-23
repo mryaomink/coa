@@ -7,11 +7,16 @@ import { useCameraStore } from '../../stores/useCameraStore';
 import { BARABAI_BLOCK_01 } from '../city/barabaiBlock01';
 import { POI_BY_BUILDING_ID } from '../city/poiCatalog';
 import {
+  InstancedGlbCollection,
   InstancedRoadDetails,
   InstancedStreetscape,
+  type ExtractedPart,
+  type InstanceTransform,
 } from '../environment/InstancedStreetscape';
 import { InstancedUrbanProps } from '../environment/InstancedUrbanProps';
 import { RiverWaterSurface } from '../environment/RiverWaterSurface';
+import { mergeGeometriesWithMatrices } from '../loaders/glbMerge';
+import { applyPbrMaps } from '../loaders/materialHelpers';
 const TropicalGrassField = lazy(() =>
   import('../environment/TropicalGrassField').then((m) => ({
     default: m.TropicalGrassField,
@@ -22,11 +27,14 @@ const NeonFacadeAccents = lazy(() =>
     default: m.NeonFacadeAccents,
   })),
 );
+const ForegroundFoliage = lazy(() =>
+  import('../environment/ForegroundFoliage').then((m) => ({
+    default: m.ForegroundFoliage,
+  })),
+);
 import {
   BanjarComplexGlbAsset,
   CornerRukoGlbAsset,
-  HouseBanjarStiltGlbAsset,
-  PlnUtilityPoleGlbAsset,
   RiverBridgeGlbAsset,
   RiverJettyGlbAsset,
   RukoPitchedGlbAsset,
@@ -44,6 +52,20 @@ import {
   WORLD_UNITS,
 } from '../visual/visualTokens';
 import type { EnvironmentPreset, GrayboxRenderMode } from '../../types/app';
+
+function mergeBoxes(
+  specs: ReadonlyArray<{
+    size: [number, number, number];
+    position: [number, number, number];
+  }>,
+): THREE.BufferGeometry | null {
+  return mergeGeometriesWithMatrices(
+    specs.map(({ size, position }) => ({
+      geometry: new THREE.BoxGeometry(...size),
+      matrix: new THREE.Matrix4().makeTranslation(...position),
+    })),
+  );
+}
 
 function pickMat(
   token: { color: string; roughness: number; metalness: number },
@@ -228,6 +250,162 @@ export function BarabaiGrayboxBlock() {
   const tactileTex = useMemo(() => getPbrTextureSet('tactileYellow'), []);
   const riverbankTex = useMemo(() => getPbrTextureSet('riverbankConcrete'), []);
 
+  const roadW = WORLD_UNITS.roadWidth;
+  const curbH = WORLD_UNITS.curbHeight;
+
+  // Static architectural pieces merged per shared material into single draw calls.
+  const roadGeo = useMemo(
+    () =>
+      mergeBoxes([
+        { size: [63.8, 0.02, roadW], position: [1.1, 0.002, 0] },
+        { size: [45.4, 0.02, roadW], position: [-67.1, 0.002, 0] },
+        { size: [roadW, 0.02, 94], position: [0, 0.005, -13.0] },
+      ]),
+    [roadW],
+  );
+  const manholeGeo = useMemo(
+    () =>
+      mergeGeometriesWithMatrices(
+        ([[-10.5, -2.9], [11.0, 2.9], [2.9, -12.0]] as const).map(([mx, mz]) => ({
+          geometry: new THREE.CylinderGeometry(0.38, 0.38, 0.012, 16),
+          matrix: new THREE.Matrix4().makeTranslation(mx, 0.018, mz),
+        })),
+      ),
+    [],
+  );
+  const sidewalkGeo = useMemo(
+    () =>
+      mergeBoxes(
+        (
+          [
+            [-18.6, -23.25, 24.8, 38.5],
+            [-5.1, -24.35, 2.2, 36.3],
+            [14.6, -18.0, 16.8, 28.0],
+            [5.1, -19.1, 2.2, 25.8],
+            [-18.6, 13.0, 24.8, 18.0],
+            [-5.1, 14.1, 2.2, 15.8],
+            [14.6, 13.0, 16.8, 18.0],
+            [5.1, 14.1, 2.2, 15.8],
+          ] as const
+        ).map(([sx, sz, sw, sd]) => ({
+          size: [sw, curbH, sd] as [number, number, number],
+          position: [sx, curbH / 2, sz] as [number, number, number],
+        })),
+      ),
+    [curbH],
+  );
+  const tactileGeo = useMemo(
+    () =>
+      mergeBoxes(
+        (
+          [
+            [-18.6, -4.55, 24.2, 0.32],
+            [14.6, -4.55, 16.2, 0.32],
+            [-18.6, 4.55, 24.2, 0.32],
+            [14.6, 4.55, 16.2, 0.32],
+          ] as const
+        ).map(([x, z, w, d]) => ({
+          size: [w, 0.016, d] as [number, number, number],
+          position: [x, curbH + 0.008, z] as [number, number, number],
+        })),
+      ),
+    [curbH],
+  );
+  const riverbankGeo = useMemo(
+    () =>
+      mergeBoxes(
+        (
+          [
+            [5.6, -26.625, 42.75],
+            [5.6, 26.625, 42.75],
+            [-8.2, -26.625, 42.75],
+            [-8.2, 26.625, 42.75],
+          ] as const
+        ).map(([wx, wz, wlen]) => ({
+          size: [1.1, 2.3, wlen] as [number, number, number],
+          position: [wx, -1.0, wz] as [number, number, number],
+        })),
+      ),
+    [],
+  );
+  const gantryGeo = useMemo(
+    () =>
+      mergeBoxes([
+        { size: [0.26, 5.6, 0.26], position: [0, 2.8, -4.45] },
+        { size: [0.26, 5.6, 0.26], position: [0, 2.8, 4.45] },
+        { size: [0.32, 0.28, 9.2], position: [0, 5.55, 0] },
+        { size: [0.22, 0.16, 8.9], position: [0, 5.05, 0] },
+      ]),
+    [],
+  );
+
+  useEffect(
+    () => () => {
+      roadGeo?.dispose();
+      manholeGeo?.dispose();
+      sidewalkGeo?.dispose();
+      tactileGeo?.dispose();
+      riverbankGeo?.dispose();
+      gantryGeo?.dispose();
+    },
+    [roadGeo, manholeGeo, sidewalkGeo, tactileGeo, riverbankGeo, gantryGeo],
+  );
+
+  const stiltHouseInstances = useMemo<InstanceTransform[]>(
+    () =>
+      BARABAI_BLOCK_01.riverStiltHouses.map((house) => ({
+        position: house.position,
+        rotationY: house.rotationY,
+        scale: house.scale ?? 1,
+      })),
+    [],
+  );
+  const utilityPoleInstances = useMemo<InstanceTransform[]>(
+    () =>
+      BARABAI_BLOCK_01.utilityPoles.map((pole) => ({
+        position: pole.position,
+        rotationY: pole.rotationY,
+      })),
+    [],
+  );
+  const lighting = LIGHTING_PRESETS[environmentPreset];
+  const practical = lighting.practicalLightIntensity;
+
+  const tuneStiltHouse = useMemo(
+    () => (part: ExtractedPart) => {
+      const lower = part.name.toLowerCase();
+      if (lower.includes('roof')) {
+        applyPbrMaps(part.material, 'corrugatedRoofRust', 0.045);
+      } else if (lower.includes('lantern')) {
+        part.material.emissive.set('#ffae42');
+        part.material.emissiveIntensity = practical > 0 ? 2.0 : 0.2;
+        part.material.needsUpdate = true;
+      } else if (lower.includes('window')) {
+        part.material.emissive.set('#ffb85c');
+        part.material.emissiveIntensity = practical > 0 ? 0.65 : 0.1;
+        part.material.needsUpdate = true;
+      } else {
+        applyPbrMaps(part.material, 'woodTimber', 0.045);
+      }
+    },
+    [practical],
+  );
+  const tuneUtilityPole = useMemo(
+    () => (part: ExtractedPart) => {
+      const lower = part.name.toLowerCase();
+      if (lower.includes('pole_led')) {
+        part.material.emissive.set('#22d3ee');
+        part.material.emissiveIntensity = practical > 0 ? practical * 2.4 : 0.4;
+        part.material.needsUpdate = true;
+      } else if (lower.includes('shaft')) {
+        applyPbrMaps(part.material, 'plasterWeathered', 0.03);
+      } else if (lower.includes('crossarm') || lower.includes('brace')) {
+        applyPbrMaps(part.material, 'galvanizedSteel', 0.02);
+      }
+    },
+    [practical],
+  );
+
   const handleBuildingClick = (
     event: ThreeEvent<MouseEvent>,
     buildingId: string,
@@ -242,20 +420,9 @@ export function BarabaiGrayboxBlock() {
     }
   };
 
-  const handleGroundClick = (event: ThreeEvent<MouseEvent>) => {
-    if (event.delta > 5) {
-      return;
-    }
-    useCameraStore.getState().clearSelection();
-  };
-
-  const lighting = LIGHTING_PRESETS[environmentPreset];
   const isClay = grayboxMode === 'clay';
   const isDark = environmentPreset !== 'day';
   const useGlb = assetSourceMode === 'glb';
-
-  const roadW = WORLD_UNITS.roadWidth;
-  const curbH = WORLD_UNITS.curbHeight;
 
   const asphalt = pickMat(
     isDark ? MATERIAL_TOKENS.asphaltNight : MATERIAL_TOKENS.asphaltDay,
@@ -310,48 +477,7 @@ export function BarabaiGrayboxBlock() {
 
   return (
     <group name={BARABAI_BLOCK_01.blockId}>
-      {/* Ground horizon split cleanly around the sunken Barabai River canal (x = -42.95..-31.45) */}
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[34.275, -0.06, 0]}
-        receiveShadow
-        onClick={handleGroundClick}
-      >
-        <planeGeometry args={[131.45, 180]} />
-        <meshStandardMaterial
-          color={
-            isClay
-              ? '#7d858f'
-              : environmentPreset === 'day'
-                ? '#7e9170'
-                : environmentPreset === 'dusk'
-                  ? '#2e3f3a'
-                  : '#223136'
-          }
-          roughness={0.94}
-        />
-      </mesh>
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[-66.475, -0.06, 0]}
-        receiveShadow
-        onClick={handleGroundClick}
-      >
-        <planeGeometry args={[47.05, 180]} />
-        <meshStandardMaterial
-          color={
-            isClay
-              ? '#7d858f'
-              : environmentPreset === 'day'
-                ? '#768b68'
-                : environmentPreset === 'dusk'
-                  ? '#2a3a35'
-                  : '#1f2e33'
-          }
-          roughness={0.94}
-        />
-      </mesh>
-
+      {/* Ground plane with river cut-out lives in HorizonBackdrop (single mesh) */}
       <Suspense fallback={null}>
         <TropicalGrassField
           environmentPreset={environmentPreset}
@@ -359,6 +485,7 @@ export function BarabaiGrayboxBlock() {
           livingAmbience={livingAmbience}
         />
         <NeonFacadeAccents />
+        <ForegroundFoliage isClay={isClay} isDark={isDark} />
       </Suspense>
 
       {showGrid && (
@@ -379,85 +506,38 @@ export function BarabaiGrayboxBlock() {
 
       {/* ==================== 4-WAY SINGLE-PASS PBR WET ASPHALT INTERSECTION ==================== */}
       <group name="road_network_01">
-        {/* Split E-W road cleanly around the West River Truss Bridge (x=-43.6..-30.8) to eliminate z-fighting! */}
-        <mesh position={[1.1, 0.002, 0]} receiveShadow>
-          <boxGeometry args={[63.8, 0.02, roadW]} />
-          <meshStandardMaterial
-            {...asphalt}
-            color={isClay ? asphalt.color : isDark ? '#727c88' : '#8a919b'}
-            map={isClay ? null : asphaltTex?.map}
-            roughnessMap={isClay ? null : asphaltTex?.roughnessMap}
-            bumpMap={isClay ? null : asphaltTex?.bumpMap}
-            bumpScale={0.022}
-            roughness={isClay ? asphalt.roughness : isDark ? 0.28 : 0.78}
-            metalness={isClay ? 0 : isDark ? 0.28 : 0.04}
-          />
-        </mesh>
-        <mesh position={[-66.6, 0.002, 0]} receiveShadow>
-          <boxGeometry args={[46.0, 0.02, roadW]} />
-          <meshStandardMaterial
-            {...asphalt}
-            color={isClay ? asphalt.color : isDark ? '#727c88' : '#8a919b'}
-            map={isClay ? null : asphaltTex?.map}
-            roughnessMap={isClay ? null : asphaltTex?.roughnessMap}
-            bumpMap={isClay ? null : asphaltTex?.bumpMap}
-            bumpScale={0.022}
-            roughness={isClay ? asphalt.roughness : isDark ? 0.28 : 0.78}
-            metalness={isClay ? 0 : isDark ? 0.28 : 0.04}
-          />
-        </mesh>
-
-        <mesh position={[0, 0.005, -13.0]} receiveShadow>
-          <boxGeometry args={[roadW, 0.02, 94]} />
-          <meshStandardMaterial
-            {...asphalt}
-            color={isClay ? asphalt.color : isDark ? '#727c88' : '#8a919b'}
-            map={isClay ? null : asphaltTex?.map}
-            roughnessMap={isClay ? null : asphaltTex?.roughnessMap}
-            bumpMap={isClay ? null : asphaltTex?.bumpMap}
-            bumpScale={0.022}
-            roughness={isClay ? asphalt.roughness : isDark ? 0.28 : 0.78}
-            metalness={isClay ? 0 : isDark ? 0.28 : 0.04}
-          />
-        </mesh>
+        {/* Single merged wet-asphalt sheet spanning both avenues & the west bridge approach */}
+        {roadGeo && (
+          <mesh geometry={roadGeo} receiveShadow>
+            <meshStandardMaterial
+              {...asphalt}
+              color={isClay ? asphalt.color : isDark ? '#727c88' : '#8a919b'}
+              map={isClay ? null : asphaltTex?.map}
+              roughnessMap={isClay ? null : asphaltTex?.roughnessMap}
+              bumpMap={isClay ? null : asphaltTex?.bumpMap}
+              bumpScale={0.022}
+              roughness={isClay ? asphalt.roughness : isDark ? 0.28 : 0.78}
+              metalness={isClay ? 0 : isDark ? 0.28 : 0.04}
+            />
+          </mesh>
+        )}
 
         {/* GPU-instanced crosswalk stripes, center lane dashes, and storm drainage grates */}
         <InstancedRoadDetails
           environmentPreset={environmentPreset}
           grayboxMode={grayboxMode}
         />
-        {[
-          [-10.5, -2.9],
-          [11.0, 2.9],
-          [2.9, -12.0],
-        ].map(([mx, mz], idx) => (
-          <mesh key={idx} position={[mx, 0.018, mz]} receiveShadow>
-            <cylinderGeometry args={[0.38, 0.38, 0.012, 16]} />
+        {manholeGeo && (
+          <mesh geometry={manholeGeo} receiveShadow>
             <meshStandardMaterial {...steel} />
           </mesh>
-        ))}
+        )}
       </group>
 
       {/* ==================== 4 RAISED SIDEWALK QUADRANTS (FLARED FOR WIDE ROUNDABOUT) ==================== */}
       <group name="sidewalks_01">
-        {(
-          [
-            // NW quadrant (expanded left to -31.0 and north to -42.5 for continuous avenue ruko row)
-            [-18.6, -23.25, 24.8, 38.5],
-            [-5.1, -24.35, 2.2, 36.3],
-            // NE quadrant (extended north to -32.0 for continuous avenue ruko row)
-            [14.6, -18.0, 16.8, 28.0],
-            [5.1, -19.1, 2.2, 25.8],
-            // SW quadrant (expanded left to -31.0 along riverfront promenade!)
-            [-18.6, 13.0, 24.8, 18.0],
-            [-5.1, 14.1, 2.2, 15.8],
-            // SE quadrant
-            [14.6, 13.0, 16.8, 18.0],
-            [5.1, 14.1, 2.2, 15.8],
-          ] as const
-        ).map(([sx, sz, sw, sd], idx) => (
-          <mesh key={idx} position={[sx, curbH / 2, sz]} receiveShadow>
-            <boxGeometry args={[sw, curbH, sd]} />
+        {sidewalkGeo && (
+          <mesh geometry={sidewalkGeo} receiveShadow>
             <meshStandardMaterial
               {...sidewalk}
               color={isClay ? sidewalk.color : '#b8b6af'}
@@ -467,17 +547,9 @@ export function BarabaiGrayboxBlock() {
               bumpScale={0.015}
             />
           </mesh>
-        ))}
-
-        {/* Yellow tactile paving guides along all 4 outer sidewalk curbs (extended down west promenade) */}
-        {[
-          [-18.6, -4.55, 24.2, 0.32],
-          [14.6, -4.55, 16.2, 0.32],
-          [-18.6, 4.55, 24.2, 0.32],
-          [14.6, 4.55, 16.2, 0.32],
-        ].map(([x, z, w, d], idx) => (
-          <mesh key={idx} position={[x, curbH + 0.008, z]} receiveShadow>
-            <boxGeometry args={[w, 0.016, d]} />
+        )}
+        {tactileGeo && (
+          <mesh geometry={tactileGeo} receiveShadow>
             <meshStandardMaterial
               {...tactile}
               map={isClay ? null : tactileTex?.map}
@@ -485,7 +557,7 @@ export function BarabaiGrayboxBlock() {
               bumpScale={0.025}
             />
           </mesh>
-        ))}
+        )}
       </group>
 
       {/* ==================== NW: CENTRAL CORNER RUKO (HERO BLENDER GLB) ==================== */}
@@ -705,25 +777,17 @@ export function BarabaiGrayboxBlock() {
           </mesh>
         )}
         <RiverWaterSurface
-          position={[0, WORLD_UNITS.waterSurfaceY, 0]}
-          width={11.5}
+          position={[-1.15, WORLD_UNITS.waterSurfaceY, 0]}
+          width={16}
           length={96}
           environmentPreset={environmentPreset}
           grayboxMode={grayboxMode}
           livingAmbience={livingAmbience}
         />
 
-        {/* Concrete riverbank retaining walls (split cleanly around bridge Z=-5.25..5.25 so zero wall blocks bridge road!) */}
-        {(
-          [
-            [5.6, -26.625, 42.75],
-            [5.6, 26.625, 42.75],
-            [-5.6, -26.625, 42.75],
-            [-5.6, 26.625, 42.75],
-          ] as const
-        ).map(([wx, wz, wlen], idx) => (
-          <mesh key={idx} position={[wx, -1.0, wz]} receiveShadow>
-            <boxGeometry args={[1.1, 2.3, wlen]} />
+        {/* Single merged concrete riverbank retaining wall shell (split around bridge opening) */}
+        {riverbankGeo && (
+          <mesh geometry={riverbankGeo} receiveShadow>
             <meshStandardMaterial
               {...concreteCool}
               color={isClay ? concreteCool.color : '#b4bcc2'}
@@ -733,7 +797,7 @@ export function BarabaiGrayboxBlock() {
               bumpScale={0.04}
             />
           </mesh>
-        ))}
+        )}
 
         {useGlb ? (
           <SafeGlbMount
@@ -744,17 +808,41 @@ export function BarabaiGrayboxBlock() {
               </mesh>
             }
           >
-            <RiverBridgeGlbAsset
-              position={[0, 0, 0]}
-              environmentPreset={environmentPreset}
-              grayboxMode={grayboxMode}
-            />
+            <group position={[-1.15, 0, 0]} scale={[1.22, 1, 1]}>
+              <RiverBridgeGlbAsset
+                position={[0, 0, 0]}
+                environmentPreset={environmentPreset}
+                grayboxMode={grayboxMode}
+              />
+            </group>
           </SafeGlbMount>
         ) : (
-          <mesh position={[0, -0.18, 0]} castShadow receiveShadow>
+          <mesh
+            position={[-1.15, -0.18, 0]}
+            scale={[1.22, 1, 1]}
+            castShadow
+            receiveShadow
+          >
             <boxGeometry args={[12.8, 0.36, roadW + 2.4]} />
             <meshStandardMaterial {...steel} />
           </mesh>
+        )}
+        {/* Reference-matched magenta/cyan truss edge + under-deck accent lights */}
+        {isDark && !isClay && (
+          <group position={[-1.15, 0, 0]} scale={[1.22, 1, 1]} raycast={() => null}>
+            <mesh position={[0, 2.75, roadW / 2 + 1.15]}>
+              <boxGeometry args={[12.4, 0.16, 0.14]} />
+              <meshBasicMaterial color="#f472b6" toneMapped={false} />
+            </mesh>
+            <mesh position={[0, 2.75, -(roadW / 2 + 1.15)]}>
+              <boxGeometry args={[12.4, 0.16, 0.14]} />
+              <meshBasicMaterial color="#c084fc" toneMapped={false} />
+            </mesh>
+            <mesh position={[0, 0.72, roadW / 2 + 0.96]}>
+              <boxGeometry args={[11.8, 0.12, 0.1]} />
+              <meshBasicMaterial color="#22d3ee" toneMapped={false} />
+            </mesh>
+          </group>
         )}
       </group>
 
@@ -828,20 +916,11 @@ export function BarabaiGrayboxBlock() {
 
         {/* Overhead Steel Truss Road Gantry Portal spanning West Avenue (hosts slot_gantry_west_01, matching hero reference) */}
         <group name="west_road_gantry_portal" position={[-14.8, curbH, 0]}>
-          {[-4.45, 4.45].map((gz, idx) => (
-            <mesh key={idx} position={[0, 2.8, gz]} castShadow={false}>
-              <boxGeometry args={[0.26, 5.6, 0.26]} />
+          {gantryGeo && (
+            <mesh geometry={gantryGeo} castShadow={false}>
               <meshStandardMaterial {...steel} />
             </mesh>
-          ))}
-          <mesh position={[0, 5.55, 0]} castShadow={false}>
-            <boxGeometry args={[0.32, 0.28, 9.2]} />
-            <meshStandardMaterial {...steel} />
-          </mesh>
-          <mesh position={[0, 5.05, 0]} castShadow={false}>
-            <boxGeometry args={[0.22, 0.16, 8.9]} />
-            <meshStandardMaterial {...steel} />
-          </mesh>
+          )}
         </group>
 
         {/* Warm commercial arcade + riverside bridge & jetty practical point lights */}
@@ -862,7 +941,7 @@ export function BarabaiGrayboxBlock() {
               decay={2}
             />
             <pointLight
-              position={[-37.2, 4.8, 0.0]}
+              position={[-38.35, 4.8, 0.0]}
               color="#ffd28a"
               intensity={lighting.practicalLightIntensity * 48}
               distance={30}
@@ -952,32 +1031,27 @@ export function BarabaiGrayboxBlock() {
           )}
         </group>
 
-        {/* Riverside Traditional Wooden Stilt Houses (Rumah Panggung Tepi Sungai) on West Bank */}
-        {useGlb &&
-          BARABAI_BLOCK_01.riverStiltHouses.map((house) => (
-            <SafeGlbMount key={house.id} fallback={null}>
-              <HouseBanjarStiltGlbAsset
-                position={house.position}
-                rotationY={house.rotationY}
-                scale={house.scale}
-                environmentPreset={environmentPreset}
-                grayboxMode={grayboxMode}
-              />
-            </SafeGlbMount>
-          ))}
-
-        {/* Smart Indonesian PLN Utility Poles & Overhead Power Cables (Asset 13) */}
-        {useGlb &&
-          BARABAI_BLOCK_01.utilityPoles.map((pole) => (
-            <SafeGlbMount key={pole.id} fallback={null}>
-              <PlnUtilityPoleGlbAsset
-                position={pole.position}
-                rotationY={pole.rotationY}
-                environmentPreset={environmentPreset}
-                grayboxMode={grayboxMode}
-              />
-            </SafeGlbMount>
-          ))}
+        {/* GPU-instanced riverside traditional wooden stilt houses & PLN utility poles */}
+        {useGlb && (
+          <SafeGlbMount fallback={null}>
+            <InstancedGlbCollection
+              assetId="building_house_banjar_stilt_01"
+              instances={stiltHouseInstances}
+              grayboxMode={grayboxMode}
+              textureMode="none"
+              castShadow
+              onTuneMaterial={tuneStiltHouse}
+            />
+            <InstancedGlbCollection
+              assetId="prop_utility_pole_pln_01"
+              instances={utilityPoleInstances}
+              grayboxMode={grayboxMode}
+              clayAccent
+              textureMode="none"
+              onTuneMaterial={tuneUtilityPole}
+            />
+          </SafeGlbMount>
+        )}
         {useGlb && <OverheadPowerCables isClay={isClay} />}
 
         {/* Parked Electric Bentor waiting near Warung Apam Barabai (Asset 11) */}

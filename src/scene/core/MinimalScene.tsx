@@ -1,4 +1,4 @@
-import { AdInfrastructureLayer } from '../advertising/AdInfrastructureLayer';
+import { lazy, Suspense } from 'react';
 import { CameraRig } from '../cameras/CameraRig';
 import { HorizonBackdrop } from '../environment/HorizonBackdrop';
 import { LivingCityAmbience } from '../environment/LivingCityAmbience';
@@ -7,6 +7,14 @@ import { BarabaiGrayboxBlock } from '../graybox/BarabaiGrayboxBlock';
 import { LightingRig } from '../lighting/LightingRig';
 import { PerformanceProbe } from '../performance/PerformanceProbe';
 import { CityBlockStreamer } from '../streaming/CityBlockStreamer';
+
+// Ads, interactive slot labels & High-tier bloom are non-blocking for first
+// frame; keep them in a dedicated lazy chunk to protect the app entry budget.
+const AdInfrastructureLayer = lazy(() =>
+  import('../advertising/AdInfrastructureLayer').then((m) => ({
+    default: m.AdInfrastructureLayer,
+  })),
+);
 
 /**
  * Root 3D scene composition for City of Advertising (COA):
@@ -22,7 +30,9 @@ export function MinimalScene() {
       <HorizonBackdrop />
       <BarabaiGrayboxBlock />
       <CityBlockStreamer />
-      <AdInfrastructureLayer />
+      <Suspense fallback={null}>
+        <AdInfrastructureLayer />
+      </Suspense>
       <LivingCityAmbience />
       <CameraRig />
       <PerformanceProbe />

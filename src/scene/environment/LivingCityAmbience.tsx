@@ -8,6 +8,7 @@ import {
   SafeGlbMount,
   VehicleGlbAsset,
 } from '../loaders/HybridAssetModels';
+import { mergeGeometriesWithMatrices } from '../loaders/glbMerge';
 import { WORLD_UNITS } from '../visual/visualTokens';
 
 interface TrafficVehicleSpec {
@@ -195,6 +196,289 @@ function VehicleVisual({
   );
 }
 
+function composePieceMatrix(
+  position: [number, number, number],
+  rotation: [number, number, number],
+  scale: [number, number, number],
+): THREE.Matrix4 {
+  const dummy = new THREE.Object3D();
+  dummy.position.set(...position);
+  dummy.rotation.set(...rotation);
+  dummy.scale.set(...scale);
+  dummy.updateMatrix();
+  return dummy.matrix.clone();
+}
+
+interface GlowPiece {
+  geometry: THREE.BufferGeometry;
+  matrix: THREE.Matrix4;
+  color: string;
+}
+
+function buildVertexColoredGlowGeometry(pieces: readonly GlowPiece[]): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const colors: number[] = [];
+  const color = new THREE.Color();
+  for (const piece of pieces) {
+    const g = piece.geometry.index
+      ? piece.geometry.toNonIndexed()
+      : piece.geometry.clone();
+    g.applyMatrix4(piece.matrix);
+    const pos = g.getAttribute('position');
+    color.set(piece.color);
+    for (let i = 0; i < pos.count; i += 1) {
+      positions.push(pos.getX(i), pos.getY(i), pos.getZ(i));
+      colors.push(color.r, color.g, color.b);
+    }
+    g.dispose();
+    piece.geometry.dispose();
+  }
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  merged.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  merged.computeBoundingSphere();
+  return merged;
+}
+
+/**
+ * 3 shared-geometry, shared-material Cyber-Tropical Spinner hovercrafts:
+ * 1 hull mesh + 1 glass canopy mesh + 1 vertex-coloured LED glow mesh each
+ * (9 draw calls total instead of ~40 per-craft parametric meshes).
+ */
+function HovercraftFleet({
+  isNight,
+  isClay,
+  livingAmbience,
+}: {
+  isNight: boolean;
+  isClay: boolean;
+  livingAmbience: boolean;
+}) {
+  const groupRefs = useRef<Array<THREE.Group | null>>([]);
+
+  const shared = useMemo(() => {
+    const rX = [Math.PI / 2, 0, 0] as [number, number, number];
+
+    const hullGeo = mergeGeometriesWithMatrices([
+      {
+        geometry: new THREE.CylinderGeometry(0.52, 0.88, 3.9, 6),
+        matrix: composePieceMatrix([0, 0, 0], rX, [1.45, 1.0, 0.34]),
+      },
+      {
+        geometry: new THREE.BoxGeometry(1, 1, 1),
+        matrix: composePieceMatrix([0, -0.12, -0.1], [0, 0, 0], [1.55, 0.2, 2.6]),
+      },
+      ...(
+        [
+          [-0.86, -0.1, 1.1],
+          [0.86, -0.1, 1.1],
+          [-0.92, -0.1, -1.1],
+          [0.92, -0.1, -1.1],
+        ] as const
+      ).map(([nx, ny, nz]) => ({
+        geometry: new THREE.CylinderGeometry(0.22, 0.24, 0.92, 8),
+        matrix: composePieceMatrix([nx, ny, nz], rX, [1, 1, 0.52]),
+      })),
+      ...(
+        [
+          [-0.42, -0.06, -1.92],
+          [0.42, -0.06, -1.92],
+        ] as const
+      ).map(([tx, ty, tz]) => ({
+        geometry: new THREE.BoxGeometry(0.34, 0.14, 0.22),
+        matrix: composePieceMatrix([tx, ty, tz], [0, 0, 0], [1, 1, 1]),
+      })),
+    ]);
+
+    const canopyGeo = mergeGeometriesWithMatrices([
+      {
+        geometry: new THREE.CylinderGeometry(0.36, 0.66, 2.15, 6),
+        matrix: composePieceMatrix([0, 0.2, 0.15], rX, [1.02, 1.0, 0.32]),
+      },
+    ]);
+
+    const glowPieces: GlowPiece[] = [
+      {
+        geometry: new THREE.BoxGeometry(1.05, 0.045, 0.05),
+        matrix: composePieceMatrix([0, -0.02, 1.94], [0, 0, 0], [1, 1, 1]),
+        color: '#7dd3fc',
+      },
+      ...(
+        [
+          [-0.86, -0.2, 1.1],
+          [0.86, -0.2, 1.1],
+          [-0.92, -0.2, -1.1],
+          [0.92, -0.2, -1.1],
+        ] as const
+      ).map(([nx, ny, nz]) => ({
+        geometry: new THREE.RingGeometry(0.09, 0.16, 12),
+        matrix: composePieceMatrix([nx, ny, nz], rX, [1, 1, 1]),
+        color: '#38bdf8',
+      })),
+      {
+        geometry: new THREE.BoxGeometry(1.25, 0.05, 0.06),
+        matrix: composePieceMatrix([0, 0.04, -1.96], [0, 0, 0], [1, 1, 1]),
+        color: '#ef4444',
+      },
+      ...(
+        [
+          [-0.42, -0.06, -2.04],
+          [0.42, -0.06, -2.04],
+        ] as const
+      ).map(([tx, ty, tz]) => ({
+        geometry: new THREE.PlaneGeometry(0.26, 0.08),
+        matrix: composePieceMatrix([tx, ty, tz], [0, 0, 0], [1, 1, 1]),
+        color: '#38bdf8',
+      })),
+    ];
+    const glowGeo = buildVertexColoredGlowGeometry(glowPieces);
+
+    // Soft additive vapour trail streaming behind each hovercraft (local -Z)
+    const trailGeo = new THREE.PlaneGeometry(2.4, 30, 1, 1);
+    trailGeo.rotateX(-Math.PI / 2);
+    trailGeo.translate(0, 0.02, -18.0);
+    const trailMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uColor: { value: new THREE.Color('#7dd3fc') },
+        uOpacity: { value: 0.3 },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uColor;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        void main() {
+          float fade = pow(1.0 - vUv.y, 2.2);
+          float core = smoothstep(0.0, 0.4, 1.0 - abs(vUv.x - 0.5) * 2.0);
+          gl_FragColor = vec4(pow(uColor, vec3(0.4545)), fade * core * uOpacity);
+        }
+      `,
+    });
+
+    return {
+      hullGeo,
+      canopyGeo,
+      glowGeo,
+      trailGeo,
+      trailMat,
+      hullMat: new THREE.MeshStandardMaterial({
+        color: '#1b222d',
+        roughness: 0.34,
+        metalness: 0.84,
+      }),
+      canopyMat: new THREE.MeshStandardMaterial({
+        color: '#080c12',
+        roughness: 0.12,
+        metalness: 0.92,
+      }),
+      glowMat: new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        side: THREE.DoubleSide,
+        toneMapped: false,
+      }),
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      shared.hullGeo?.dispose();
+      shared.canopyGeo?.dispose();
+      shared.glowGeo.dispose();
+      shared.trailGeo.dispose();
+      shared.trailMat.dispose();
+      shared.hullMat.dispose();
+      shared.canopyMat.dispose();
+      shared.glowMat.dispose();
+    };
+  }, [shared]);
+
+  useEffect(() => {
+    shared.trailMat.uniforms.uOpacity.value = isClay
+      ? 0
+      : isNight
+        ? 0.62
+        : 0.46;
+    shared.trailMat.uniforms.uColor.value.set(isNight ? '#7dd3fc' : '#9fe2ff');
+  }, [isClay, isNight, shared]);
+
+  useFrame((state) => {
+    if (!livingAmbience) return;
+    const t = state.clock.elapsedTime;
+    for (let i = 0; i < 3; i += 1) {
+      const hv = groupRefs.current[i];
+      if (!hv) continue;
+      const speed = 4.2 + i * 1.1;
+      const span = 180;
+      const x = (((t * speed + i * 58) % span) - span / 2) * (i % 2 === 0 ? 1 : -1);
+      const z = -74 - i * 11;
+      const y = 33 + i * 3.2 + Math.sin(t * 1.4 + i) * 0.6;
+      hv.position.set(x, y, z);
+      hv.rotation.y = i % 2 === 0 ? Math.PI / 2 : -Math.PI / 2;
+    }
+  });
+
+  if (!shared.hullGeo || !shared.canopyGeo) return null;
+  const hullColor = isClay ? '#9aa2ab' : '#1b222d';
+  const canopyColor = isClay ? '#b7bcc2' : '#080c12';
+
+  return (
+    <>
+      {[0, 1, 2].map((idx) => (
+        <group
+          key={`hover_${idx}`}
+          ref={(el) => {
+            groupRefs.current[idx] = el;
+          }}
+          position={[-30 + idx * 25, 33 + idx * 3.2, -74 - idx * 11]}
+          rotation={[0, idx % 2 === 0 ? Math.PI / 2 : -Math.PI / 2, 0]}
+          scale={1.15}
+        >
+          <mesh
+            geometry={shared.hullGeo!}
+            material={shared.hullMat}
+            raycast={() => null}
+            onUpdate={(m) => {
+              (m.material as THREE.MeshStandardMaterial).color.set(hullColor);
+            }}
+          />
+          <mesh
+            geometry={shared.canopyGeo!}
+            material={shared.canopyMat}
+            raycast={() => null}
+            onUpdate={(m) => {
+              (m.material as THREE.MeshStandardMaterial).color.set(canopyColor);
+            }}
+          />
+          {!isClay && (
+            <mesh
+              geometry={shared.trailGeo}
+              material={shared.trailMat}
+              raycast={() => null}
+            />
+          )}
+          {!isClay && (
+            <mesh
+              geometry={shared.glowGeo}
+              material={shared.glowMat}
+              raycast={() => null}
+            />
+          )}
+        </group>
+      ))}
+    </>
+  );
+}
+
 /**
  * Living Barabai street & river ambience powered by Blender 5.3.1 sculpted GLBs:
  * - Vehicles glide smoothly along centripetal Catmull-Rom roundabout curves around Bundaran Tugu
@@ -227,7 +511,6 @@ export function LivingCityAmbience() {
   const boat2Ref = useRef<THREE.Group | null>(null);
   const boatZRef = useRef<number>(-8);
   const boat2ZRef = useRef<number>(-34);
-  const hoverRefs = useRef<Array<THREE.Group | null>>([]);
   const buoyRefs = useRef<Array<THREE.Group | null>>([]);
   const timerRef = useRef<THREE.Timer | null>(null);
 
@@ -337,18 +620,6 @@ export function LivingCityAmbience() {
       buoy.rotation.z = Math.sin(t * 1.4 + i) * 0.06;
     }
 
-    // 3 sleek cyber-tropical hovercrafts cruising across the sky (Asset 06 in hero reference)
-    for (let i = 0; i < 3; i += 1) {
-      const hv = hoverRefs.current[i];
-      if (!hv) continue;
-      const speed = 4.5 + i * 1.4;
-      const span = 140;
-      const x = (((t * speed + i * 44) % span) - span / 2) * (i % 2 === 0 ? 1 : -1);
-      const z = -54 - i * 18;
-      const y = 24 + i * 4.5 + Math.sin(t * 1.4 + i) * 0.65;
-      hv.position.set(x, y, z);
-      hv.rotation.y = i % 2 === 0 ? Math.PI / 2 : -Math.PI / 2;
-    }
   });
 
   return (
@@ -368,81 +639,6 @@ export function LivingCityAmbience() {
             isClay={isClay}
             useGlb={useGlb}
           />
-          {/* 3 Sculpted Aerodynamic Cyber-Tropical Sky Hovercrafts (Asset 06 — tapered nose, swept wings, glass canopy, twin thrusters) */}
-      {[0, 1, 2].map((idx) => (
-        <group
-          key={`hover_${idx}`}
-          ref={(el) => {
-            hoverRefs.current[idx] = el;
-          }}
-          position={[-30 + idx * 25, 24 + idx * 4.5, -54 - idx * 18]}
-          rotation={[0, idx % 2 === 0 ? Math.PI / 2 : -Math.PI / 2, 0]}
-        >
-          {/* Tapered aerodynamic fuselage */}
-          <mesh rotation={[Math.PI / 2, 0, 0]} scale={[1.15, 1.0, 0.52]}>
-            <cylinderGeometry args={[0.18, 0.72, 3.8, 16]} />
-            <meshStandardMaterial
-              color={isClay ? '#9aa2ab' : idx === 0 ? '#d97706' : idx === 1 ? '#475569' : '#334155'}
-              roughness={0.28}
-              metalness={0.74}
-            />
-          </mesh>
-          {/* Sleek rear tail cone */}
-          <mesh position={[0, 0, -2.1]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.15, 1.0, 0.52]}>
-            <coneGeometry args={[0.72, 0.9, 16]} />
-            <meshStandardMaterial
-              color={isClay ? '#8f969e' : '#1e293b'}
-              roughness={0.34}
-              metalness={0.78}
-            />
-          </mesh>
-          {/* Swept delta wings (left & right) */}
-          {[-1, 1].map((side) => (
-            <mesh
-              key={side}
-              position={[side * 1.15, -0.04, -0.45]}
-              rotation={[0, side * 0.42, side * -0.06]}
-            >
-              <cylinderGeometry args={[0.12, 0.42, 1.85, 6]} />
-              <meshStandardMaterial
-                color={isClay ? '#9aa2ab' : idx === 0 ? '#b45309' : '#1e293b'}
-                roughness={0.32}
-                metalness={0.72}
-              />
-            </mesh>
-          ))}
-          {/* Curved tinted glass bubble cockpit */}
-          <mesh position={[0, 0.24, 0.25]} scale={[0.56, 0.34, 1.25]}>
-            <sphereGeometry args={[1, 16, 12]} />
-            <meshStandardMaterial
-              color={isClay ? '#b7bcc2' : '#0ea5e9'}
-              emissive={isNight && !isClay ? '#38bdf8' : '#000000'}
-              emissiveIntensity={isNight && !isClay ? 0.65 : 0}
-              roughness={0.14}
-              metalness={0.45}
-            />
-          </mesh>
-          {/* Twin cylindrical rear thruster pods */}
-          {[-0.55, 0.55].map((tx) => (
-            <group key={tx} position={[tx, -0.04, -1.75]}>
-              <mesh rotation={[Math.PI / 2, 0, 0]}>
-                <cylinderGeometry args={[0.2, 0.24, 0.75, 12]} />
-                <meshStandardMaterial
-                  color={isClay ? '#8f969e' : '#334155'}
-                  roughness={0.38}
-                  metalness={0.82}
-                />
-              </mesh>
-              {isNight && !isClay && (
-                <mesh position={[0, 0, -0.4]} rotation={[Math.PI / 2, 0, 0]}>
-                  <cylinderGeometry args={[0.15, 0.04, 0.28, 10]} />
-                  <meshBasicMaterial color={idx === 1 ? '#f472b6' : '#22d3ee'} />
-                </mesh>
-              )}
-            </group>
-          ))}
-        </group>
-      ))}
     </group>
       ))}
 
@@ -496,108 +692,6 @@ export function LivingCityAmbience() {
         )}
       </group>
 
-      {/* 3 Stylized Cyberpunk Spinners / Aerodynes (sleek chiseled gunmetal wedge, smoked glass visor, 4 grav-nacelles, rear LED slit) */}
-      {[0, 1, 2].map((idx) => (
-        <group
-          key={`hover_${idx}`}
-          ref={(el) => {
-            hoverRefs.current[idx] = el;
-          }}
-          position={[-30 + idx * 25, 24 + idx * 4.5, -54 - idx * 18]}
-          rotation={[0, idx % 2 === 0 ? Math.PI / 2 : -Math.PI / 2, 0]}
-        >
-          {/* Main chiseled stealth-wedge chassis */}
-          <mesh rotation={[Math.PI / 2, 0, 0]} scale={[1.45, 1.0, 0.34]}>
-            <cylinderGeometry args={[0.52, 0.88, 3.9, 6]} />
-            <meshStandardMaterial
-              color={isClay ? '#9aa2ab' : idx === 0 ? '#1b222d' : idx === 1 ? '#232a36' : '#161b22'}
-              roughness={0.34}
-              metalness={0.84}
-            />
-          </mesh>
-          {/* Lower armored belly & side skirts */}
-          <mesh position={[0, -0.12, -0.1]} scale={[1.55, 0.2, 2.6]}>
-            <boxGeometry args={[1, 1, 1]} />
-            <meshStandardMaterial
-              color={isClay ? '#8f969e' : '#0f131a'}
-              roughness={0.48}
-              metalness={0.82}
-            />
-          </mesh>
-          {/* Recessed dark smoked-glass fastback canopy */}
-          <mesh position={[0, 0.2, 0.15]} rotation={[Math.PI / 2, 0, 0]} scale={[1.02, 1.0, 0.32]}>
-            <cylinderGeometry args={[0.36, 0.66, 2.15, 6]} />
-            <meshStandardMaterial
-              color={isClay ? '#b7bcc2' : '#080c12'}
-              roughness={0.12}
-              metalness={0.92}
-            />
-          </mesh>
-          {/* Front recessed micro-headlight slit */}
-          {isNight && !isClay && (
-            <mesh position={[0, -0.02, 1.94]}>
-              <boxGeometry args={[1.05, 0.045, 0.05]} />
-              <meshBasicMaterial color={idx === 1 ? '#fde68a' : '#7dd3fc'} />
-            </mesh>
-          )}
-          {/* Four corner ducted grav-nacelles (wheel-arch hover pods) */}
-          {(
-            [
-              [-0.86, -0.1, 1.1],
-              [0.86, -0.1, 1.1],
-              [-0.92, -0.1, -1.1],
-              [0.92, -0.1, -1.1],
-            ] as const
-          ).map(([nx, ny, nz], nIdx) => (
-            <group key={nIdx} position={[nx, ny, nz]}>
-              <mesh rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.52]}>
-                <cylinderGeometry args={[0.22, 0.24, 0.92, 8]} />
-                <meshStandardMaterial
-                  color={isClay ? '#8f969e' : '#262f3d'}
-                  roughness={0.38}
-                  metalness={0.86}
-                />
-              </mesh>
-              {isNight && !isClay && (
-                <mesh position={[0, -0.1, 0]} rotation={[Math.PI / 2, 0, 0]}>
-                  <ringGeometry args={[0.09, 0.16, 12]} />
-                  <meshBasicMaterial
-                    color={idx === 1 ? '#f59e0b' : '#38bdf8'}
-                    side={THREE.DoubleSide}
-                    transparent
-                    opacity={0.72}
-                  />
-                </mesh>
-              )}
-            </group>
-          ))}
-          {/* Rear crimson LED lightbar slit & twin recessed vector thrusters */}
-          <mesh position={[0, 0.04, -1.96]}>
-            <boxGeometry args={[1.25, 0.05, 0.06]} />
-            <meshBasicMaterial
-              color={isClay ? '#687482' : isNight ? '#ef4444' : '#7f1d1d'}
-            />
-          </mesh>
-          {[-0.42, 0.42].map((tx) => (
-            <group key={tx} position={[tx, -0.06, -1.92]}>
-              <mesh>
-                <boxGeometry args={[0.34, 0.14, 0.22]} />
-                <meshStandardMaterial
-                  color={isClay ? '#8f969e' : '#111827'}
-                  roughness={0.42}
-                  metalness={0.85}
-                />
-              </mesh>
-              {isNight && !isClay && (
-                <mesh position={[0, 0, -0.12]}>
-                  <planeGeometry args={[0.26, 0.08]} />
-                  <meshBasicMaterial color={idx === 1 ? '#fb923c' : '#38bdf8'} />
-                </mesh>
-              )}
-            </group>
-          ))}
-        </group>
-      ))}
 
       {/* Bobbing Solar River Buoys & Channel Markers (Asset 23) */}
       {BARABAI_BLOCK_01.riverBuoys.map((buoy, idx) => (
@@ -620,81 +714,7 @@ export function LivingCityAmbience() {
           )}
         </group>
       ))}
-      {/* 3 Sculpted Aerodynamic Cyber-Tropical Sky Hovercrafts (Asset 06 — tapered nose, swept wings, glass canopy, twin thrusters) */}
-      {[0, 1, 2].map((idx) => (
-        <group
-          key={`hover_${idx}`}
-          ref={(el) => {
-            hoverRefs.current[idx] = el;
-          }}
-          position={[-30 + idx * 25, 24 + idx * 4.5, -54 - idx * 18]}
-          rotation={[0, idx % 2 === 0 ? Math.PI / 2 : -Math.PI / 2, 0]}
-        >
-          {/* Tapered aerodynamic fuselage */}
-          <mesh rotation={[Math.PI / 2, 0, 0]} scale={[1.15, 1.0, 0.52]}>
-            <cylinderGeometry args={[0.18, 0.72, 3.8, 16]} />
-            <meshStandardMaterial
-              color={isClay ? '#9aa2ab' : idx === 0 ? '#d97706' : idx === 1 ? '#475569' : '#334155'}
-              roughness={0.28}
-              metalness={0.74}
-            />
-          </mesh>
-          {/* Sleek rear tail cone */}
-          <mesh position={[0, 0, -2.1]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.15, 1.0, 0.52]}>
-            <coneGeometry args={[0.72, 0.9, 16]} />
-            <meshStandardMaterial
-              color={isClay ? '#8f969e' : '#1e293b'}
-              roughness={0.34}
-              metalness={0.78}
-            />
-          </mesh>
-          {/* Swept delta wings (left & right) */}
-          {[-1, 1].map((side) => (
-            <mesh
-              key={side}
-              position={[side * 1.15, -0.04, -0.45]}
-              rotation={[0, side * 0.42, side * -0.06]}
-            >
-              <cylinderGeometry args={[0.12, 0.42, 1.85, 6]} />
-              <meshStandardMaterial
-                color={isClay ? '#9aa2ab' : idx === 0 ? '#b45309' : '#1e293b'}
-                roughness={0.32}
-                metalness={0.72}
-              />
-            </mesh>
-          ))}
-          {/* Curved tinted glass bubble cockpit */}
-          <mesh position={[0, 0.24, 0.25]} scale={[0.56, 0.34, 1.25]}>
-            <sphereGeometry args={[1, 16, 12]} />
-            <meshStandardMaterial
-              color={isClay ? '#b7bcc2' : '#0ea5e9'}
-              emissive={isNight && !isClay ? '#38bdf8' : '#000000'}
-              emissiveIntensity={isNight && !isClay ? 0.65 : 0}
-              roughness={0.14}
-              metalness={0.45}
-            />
-          </mesh>
-          {/* Twin cylindrical rear thruster pods */}
-          {[-0.55, 0.55].map((tx) => (
-            <group key={tx} position={[tx, -0.04, -1.75]}>
-              <mesh rotation={[Math.PI / 2, 0, 0]}>
-                <cylinderGeometry args={[0.2, 0.24, 0.75, 12]} />
-                <meshStandardMaterial
-                  color={isClay ? '#8f969e' : '#334155'}
-                  roughness={0.38}
-                  metalness={0.82}
-                />
-              </mesh>
-              {isNight && !isClay && (
-                <mesh position={[0, 0, -0.4]} rotation={[Math.PI / 2, 0, 0]}>
-                  <cylinderGeometry args={[0.15, 0.04, 0.28, 10]} />
-                  <meshBasicMaterial color={idx === 1 ? '#f472b6' : '#22d3ee'} />
-                </mesh>
-              )}
-            </group>
-          ))}
-        </group>
-      ))}
+      <HovercraftFleet isNight={isNight} isClay={isClay} livingAmbience={livingAmbience} />
     </group>
   );
 }
